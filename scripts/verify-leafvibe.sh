@@ -34,5 +34,10 @@ grep -Fq 'pulse_custom_tasks' LeafPulse/src/main/java/com/leafvibe/pulse/MainAct
 grep -Fq 'dream_category' LeafDream/src/main/java/com/leafvibe/dream/MainActivity.java
 grep -Fq 'explore_quest_labels' LeafExplore/src/main/java/com/leafvibe/explore/MainActivity.java
 grep -Fq 'Identifier mes besoins du moment' LeafSoul/src/main/java/com/leafvibe/soul/MainActivity.java
+grep -Fq 'Parcours guidé • changer doucement d’état' LeafSoul/src/main/java/com/leafvibe/soul/MainActivity.java
+grep -Fq 'Étape 1 sur 3' LeafSoul/src/main/java/com/leafvibe/soul/MainActivity.java
+grep -Fq 'Choisir la durée de ma pause' LeafPulse/src/main/java/com/leafvibe/pulse/MainActivity.java
+grep -Fq 'Mélanger deux idées inattendues' LeafDream/src/main/java/com/leafvibe/dream/MainActivity.java
+grep -Fq 'Choisir le genre de ma prochaine mission' LeafExplore/src/main/java/com/leafvibe/explore/MainActivity.java
 
 echo "All LeafVibe integration checks passed; four distinct launcher icons found."
