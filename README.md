@@ -28,3 +28,13 @@ See [architecture and privacy](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.
 
 ## Version 0.3.0 — gestion des données personnelles
 Les quatre applications proposent désormais la modification et la suppression individuelles des entrées, ainsi que l'export et l'import JSON par le sélecteur de fichiers Android. L'import fusionne les données, ignore les identifiants déjà présents et demande confirmation. Voir [évolutions 0.3.0](docs/EVOLUTIONS-0.3.0.md) et [roadmap](docs/ROADMAP.md).
+
+## Version 0.3.0 — quatre expériences Leaf enrichies
+- LeafSoul : pause guidée par les cinq sens et choix d'un besoin immédiat.
+- LeafPulse : générateur de micro-actions et pause chronométrée.
+- LeafDream : déclencheurs créatifs et canevas de mini-projet.
+- LeafExplore : générateur de mini-quêtes et checklist de sortie.
+- Chaque application affiche désormais dans son interface le même logo que son icône Android.
+- Les quatre APK passent en version 0.3.0. GitHub Actions vérifie la présence des quatre fichiers et publie leurs empreintes SHA-256.
+
+Étude et décisions produit : [Recherche et design 0.3.0](docs/RECHERCHE-ET-DESIGN-0.3.0.md).
