@@ -20,6 +20,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Verify app integration and icon identity
+        run: bash scripts/verify-leafvibe.sh
       - name: Build all APKs
         run: gradle assembleDebug
       - name: Verify and collect four APKs
@@ -27,10 +29,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp LeafSoul/build/outputs/apk/debug/*.apk dist/LeafSoul-v0.5.0.apk
-          cp LeafPulse/build/outputs/apk/debug/*.apk dist/LeafPulse-v0.5.0.apk
-          cp LeafDream/build/outputs/apk/debug/*.apk dist/LeafDream-v0.5.0.apk
-          cp LeafExplore/build/outputs/apk/debug/*.apk dist/LeafExplore-v0.5.0.apk
+          cp LeafSoul/build/outputs/apk/debug/*.apk dist/LeafSoul-v0.6.0.apk
+          cp LeafPulse/build/outputs/apk/debug/*.apk dist/LeafPulse-v0.6.0.apk
+          cp LeafDream/build/outputs/apk/debug/*.apk dist/LeafDream-v0.6.0.apk
+          cp LeafExplore/build/outputs/apk/debug/*.apk dist/LeafExplore-v0.6.0.apk
           test "$(find dist -maxdepth 1 -name '*.apk' -type f | wc -l)" -eq 4
           for apk in dist/*.apk; do
             test -s "$apk"
@@ -39,7 +41,7 @@ jobs:
           sha256sum dist/*.apk > dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: LeafVibe-v0.5.0-4-APKs
+          name: LeafVibe-v0.6.0-4-APKs
           path: dist/*
           if-no-files-found: error
           retention-days: 30
