@@ -25,3 +25,6 @@ GitHub Actions compile les quatre variantes debug sur chaque push et à la deman
 All four apps now have quick prompts, a private timestamped journal, a subjective 1–5 scale, newest-first history, confirmed clear-history, and shortcuts to the other installed Leaf apps. App backup is disabled until manual export/import is ready.
 
 See [architecture and privacy](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md).
+
+## Version 0.3.0 — gestion des données personnelles
+Les quatre applications proposent désormais la modification et la suppression individuelles des entrées, ainsi que l'export et l'import JSON par le sélecteur de fichiers Android. L'import fusionne les données, ignore les identifiants déjà présents et demande confirmation. Voir [évolutions 0.3.0](docs/EVOLUTIONS-0.3.0.md) et [roadmap](docs/ROADMAP.md).
