@@ -32,3 +32,19 @@
 - [ ] Installation/launch tests Android 13 à 16.
 - [ ] Vérification permissions, icônes et fonctionnement hors ligne.
 - [ ] Vérification import/export, données corrompues et doublons.
+
+
+## Livré en 0.5.0
+- Indicateurs locaux des journaux.
+- Sélecteur de besoins dans LeafSoul.
+- Routine quotidienne persistante dans LeafPulse.
+- Catégories de cartes dans LeafDream.
+- Étapes de progression persistantes dans LeafExplore.
+- Catégories visibles dans les historiques.
+
+## Priorités suivantes
+- Vrais tableaux visuels et pièces jointes dans LeafDream.
+- Calendrier et vues de tendances plus riches dans LeafSoul.
+- Routines configurables et historiques hebdomadaires dans LeafPulse.
+- Collections, filtres et carnet de lieux dans LeafExplore.
+- Tests automatisés des imports/exports et essais sur plusieurs tailles d'écran Android.
