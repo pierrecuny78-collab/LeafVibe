@@ -39,8 +39,16 @@ public class MainActivity extends Activity {
         page.setBackgroundColor(navy);
         scroll.addView(page);
 
-        TextView brand=text("LeafExplore",30,true,Color.WHITE);
-        page.addView(brand);
+        LinearLayout brandRow=new LinearLayout(this);
+        brandRow.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView brandIcon=new ImageView(this);
+        brandIcon.setImageResource(R.mipmap.ic_launcher);
+        brandRow.addView(brandIcon,new LinearLayout.LayoutParams(dp(54),dp(54)));
+        TextView brand=text("LeafExplore",28,true,Color.WHITE);
+        LinearLayout.LayoutParams brandTextParams=new LinearLayout.LayoutParams(-2,-2);
+        brandTextParams.leftMargin=dp(12);
+        brandRow.addView(brand,brandTextParams);
+        page.addView(brandRow);
         TextView subtitle=text("Discovery • Quest • Adventure • Journey",13,true,accent);
         subtitle.setPadding(0,dp(5),0,dp(18)); page.addView(subtitle);
         TextView intro=text("Transforme la curiosité en expériences. Découvre, lance une mission, prépare une sortie ou garde une trace.",16,false,Color.LTGRAY);
@@ -96,6 +104,8 @@ public class MainActivity extends Activity {
 
         TextView prompt=text("Quel est le premier pas concret ?",15,true,Color.WHITE);
         prompt.setPadding(0,dp(22),0,dp(8)); page.addView(prompt);
+        addSignatureTools(page);
+
         TextView privacy=text("Tes notes restent sur cet appareil. Rien n'est envoyé automatiquement.",12,false,Color.LTGRAY);
         page.addView(privacy);
 
@@ -128,6 +138,25 @@ public class MainActivity extends Activity {
         setContentView(scroll);
         refreshHistory();
     }
+    private void addSignatureTools(LinearLayout page) {
+        TextView title=text("Le générateur d'aventures",20,true,Color.WHITE);
+        title.setPadding(0,dp(22),0,dp(8)); page.addView(title);
+        Button quest=button("Générer une mini-quête");
+        quest.setOnClickListener(v -> {
+            String[] missions={"Trouve un détail insolite dans ton quartier et photographie-le.","Découvre un lieu où tu n'es jamais entré.","Apprends trois faits sur un sujet inconnu.","Fais une promenade en choisissant un chemin différent.","Demande à quelqu'un une recommandation de découverte.","Crée une mini-aventure avec trois étapes autour de toi."};
+            String mission=missions[new java.util.Random().nextInt(missions.length)];
+            editor.setText("Ma mini-quête : "+mission+"\n\nÉtape 1 :\nÉtape 2 :\nÉtape 3 :\nMon souvenir :");
+            editor.setSelection(editor.getText().length());
+        });
+        page.addView(quest,buttonParams());
+        Button checklist=button("Préparer une sortie ou une aventure");
+        checklist.setOnClickListener(v -> {
+            editor.setText("Ma destination / mon idée :\n\nÀ emporter :\n☐ Téléphone chargé\n☐ Eau\n☐ Clés\n☐ Ce dont j'ai besoin\n\nCe que j'aimerais découvrir :\n");
+            editor.setSelection(editor.getText().length());
+        });
+        page.addView(checklist,buttonParams());
+    }
+
     private void saveEntry() {
         String value=editor.getText().toString().trim();
         if(value.isEmpty()){editor.setError("Écris quelques mots avant d'enregistrer");return;}
