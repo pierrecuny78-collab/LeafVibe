@@ -46,7 +46,7 @@ public final class LeafStore {
         while (keys.hasNext()) {
             String key = keys.next();
             Object value = incoming.opt(key);
-            if (!allowed(key) || !(value instanceof String)) continue;
+            if (!allowed(key) || prefs(c).contains(key) || !(value instanceof String)) continue;
             String text = (String) value;
             if (text.length() > MAX_VALUE_LENGTH) continue;
             editor.putString(key, text);
