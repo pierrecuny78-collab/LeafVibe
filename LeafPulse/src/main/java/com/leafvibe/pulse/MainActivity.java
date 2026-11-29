@@ -210,33 +210,69 @@ public class MainActivity extends Activity {
     private void addDailyRoutine(LinearLayout page) {
         TextView title=text("Ma routine douce du jour",20,true,Color.WHITE);
         title.setPadding(0,dp(22),0,dp(6)); page.addView(title);
-        TextView hint=text("Coche uniquement ce qui te fait du bien. Ta progression du jour est conservée localement.",13,false,Color.LTGRAY);
+        TextView hint=text("Personnalise tes petites actions. Elles sont conservées sur cet appareil.",13,false,Color.LTGRAY);
         page.addView(hint);
-        String[] tasks={"Boire de l'eau","Bouger quelques minutes","Faire une vraie pause","Prendre l'air ou regarder dehors","Préparer une petite chose pour demain"};
+        String tasksRaw=LeafStore.read(this,"pulse_custom_tasks","Boire de l'eau\\nBouger quelques minutes\\nFaire une vraie pause\\nPrendre l'air\\nPréparer demain");
+        java.util.ArrayList<String> tasks=new java.util.ArrayList<>();
+        for(String line:tasksRaw.split("\\n")) {
+            String clean=line.trim();
+            if(!clean.isEmpty() && clean.length()<=80 && !tasks.contains(clean) && tasks.size()<10) tasks.add(clean);
+        }
+        if(tasks.isEmpty()) tasks.add("Choisir une petite action");
         String day=new java.text.SimpleDateFormat("yyyyMMdd",java.util.Locale.US).format(new java.util.Date());
         String key="pulse_routine_"+day;
         org.json.JSONObject state;
         try { state=new org.json.JSONObject(LeafStore.read(this,key,"{}")); }
         catch(org.json.JSONException error) { state=new org.json.JSONObject(); }
         final org.json.JSONObject saved=state;
-        final CheckBox[] boxes=new CheckBox[tasks.length];
-        TextView progress=text("",14,true,accent);
-        for(int i=0;i<tasks.length;i++){
+        final java.util.ArrayList<String> taskList=tasks;
+        final LinearLayout list=new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        final TextView progress=text("",14,true,accent);
+        final CheckBox[] boxes=new CheckBox[taskList.size()];
+        for(int i=0;i<taskList.size();i++){
+            final String task=taskList.get(i);
             final int index=i;
             CheckBox check=new CheckBox(this);
-            check.setText(tasks[i]); check.setTextColor(Color.WHITE);
+            check.setText(task); check.setTextColor(Color.WHITE);
             check.setButtonTintList(android.content.res.ColorStateList.valueOf(accent));
-            check.setChecked(saved.optBoolean("task"+i,false));
+            check.setChecked(saved.optBoolean(task,false));
             boxes[i]=check;
             check.setOnCheckedChangeListener((button,checked)->{
-                try { saved.put("task"+index,checked); LeafStore.save(this,key,saved.toString()); }
+                try { saved.put(task,checked); LeafStore.save(this,key,saved.toString()); }
                 catch(org.json.JSONException ignored) { }
                 updateRoutineProgress(progress,boxes);
             });
-            page.addView(check);
+            list.addView(check);
         }
+        page.addView(list);
         page.addView(progress);
         updateRoutineProgress(progress,boxes);
+        Button customize=button("Personnaliser mes actions");
+        customize.setOnClickListener(v -> {
+            EditText input=new EditText(this);
+            input.setMinLines(5);
+            input.setGravity(android.view.Gravity.TOP);
+            input.setText(tasksRaw);
+            new android.app.AlertDialog.Builder(this).setTitle("Une action par ligne (10 maximum)")
+                .setMessage("Les cases cochées sont liées au nom de chaque action.")
+                .setView(input).setNegativeButton("Annuler",null)
+                .setPositiveButton("Enregistrer",(d,w)->{
+                    String raw=input.getText().toString();
+                    java.util.LinkedHashSet<String> cleaned=new java.util.LinkedHashSet<>();
+                    for(String line:raw.split("\\n")) {
+                        String value=line.trim();
+                        if(!value.isEmpty() && value.length()<=80 && cleaned.size()<10) cleaned.add(value);
+                    }
+                    if(cleaned.isEmpty()) {
+                        Toast.makeText(this,"Ajoute au moins une action.",Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    LeafStore.save(this,"pulse_custom_tasks",android.text.TextUtils.join("\\n",cleaned));
+                    Toast.makeText(this,"Routine enregistrée. Rouvre l'application pour afficher les nouvelles actions.",Toast.LENGTH_LONG).show();
+                }).show();
+        });
+        page.addView(customize,buttonParams());
     }
 
     private void updateRoutineProgress(TextView label, CheckBox[] boxes) {
