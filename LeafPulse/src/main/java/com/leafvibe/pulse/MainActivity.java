@@ -39,8 +39,16 @@ public class MainActivity extends Activity {
         page.setBackgroundColor(navy);
         scroll.addView(page);
 
-        TextView brand=text("LeafPulse",30,true,Color.WHITE);
-        page.addView(brand);
+        LinearLayout brandRow=new LinearLayout(this);
+        brandRow.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView brandIcon=new ImageView(this);
+        brandIcon.setImageResource(R.mipmap.ic_launcher);
+        brandRow.addView(brandIcon,new LinearLayout.LayoutParams(dp(54),dp(54)));
+        TextView brand=text("LeafPulse",28,true,Color.WHITE);
+        LinearLayout.LayoutParams brandTextParams=new LinearLayout.LayoutParams(-2,-2);
+        brandTextParams.leftMargin=dp(12);
+        brandRow.addView(brand,brandTextParams);
+        page.addView(brandRow);
         TextView subtitle=text("LeafMotion + LeafAlive",13,true,accent);
         subtitle.setPadding(0,dp(5),0,dp(18)); page.addView(subtitle);
         TextView intro=text("Choisis un petit mouvement réaliste. Le but n'est pas la performance, mais de retrouver ton propre rythme.",16,false,Color.LTGRAY);
@@ -96,6 +104,8 @@ public class MainActivity extends Activity {
 
         TextView prompt=text("Quelle est la plus petite première étape ?",15,true,Color.WHITE);
         prompt.setPadding(0,dp(22),0,dp(8)); page.addView(prompt);
+        addSignatureTools(page);
+
         TextView privacy=text("Tes notes restent sur cet appareil. Rien n'est envoyé automatiquement.",12,false,Color.LTGRAY);
         page.addView(privacy);
 
@@ -128,6 +138,35 @@ public class MainActivity extends Activity {
         setContentView(scroll);
         refreshHistory();
     }
+    private void addSignatureTools(LinearLayout page) {
+        TextView title=text("Passer à l'action, à mon rythme",20,true,Color.WHITE);
+        title.setPadding(0,dp(22),0,dp(8)); page.addView(title);
+        Button random=button("Surprends-moi avec une micro-action");
+        random.setOnClickListener(v -> {
+            String[] ideas={"Faire quelques pas et regarder au loin","Boire un verre d'eau tranquillement","Étendre les bras et relâcher les épaules","Ouvrir la fenêtre et respirer l'air frais","Lancer une chanson et bouger librement","Ranger uniquement un petit objet"};
+            String idea=ideas[new java.util.Random().nextInt(ideas.length)];
+            editor.setText(idea); editor.setSelection(editor.getText().length());
+            Toast.makeText(this,idea,Toast.LENGTH_LONG).show();
+        });
+        page.addView(random,buttonParams());
+        Button timer=button("Démarrer une pause de 2 minutes");
+        timer.setOnClickListener(v -> {
+            final TextView clock=text("02:00",38,true,Color.WHITE);
+            clock.setGravity(Gravity.CENTER);
+            final android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this)
+                .setTitle("Une pause pour toi").setView(clock)
+                .setNegativeButton("Fermer",null).create();
+            dialog.setOnShowListener(x -> {
+                new android.os.CountDownTimer(120000,1000){
+                    public void onTick(long left){if(dialog.isShowing())clock.setText(String.format(java.util.Locale.getDefault(),"%02d:%02d",left/60000,(left/1000)%60));}
+                    public void onFinish(){if(dialog.isShowing()){clock.setText("Bien joué, tu as pris ce temps.");}}
+                }.start();
+            });
+            dialog.show();
+        });
+        page.addView(timer,buttonParams());
+    }
+
     private void saveEntry() {
         String value=editor.getText().toString().trim();
         if(value.isEmpty()){editor.setError("Écris quelques mots avant d'enregistrer");return;}
