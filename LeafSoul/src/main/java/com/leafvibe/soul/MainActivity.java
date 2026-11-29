@@ -196,6 +196,9 @@ public class MainActivity extends Activity {
                 editor.setText(starts[w]); editor.setSelection(editor.getText().length());
             }).show());
         page.addView(state,buttonParams());
+        Button guided=button("Parcours guidé • changer doucement d’état");
+        guided.setOnClickListener(v -> startStateShift());
+        page.addView(guided,buttonParams());
         Button needs=button("Identifier mes besoins du moment");
         needs.setOnClickListener(v -> {
             String[] options={"Repos","Sécurité","Écoute","Lien social","Autonomie","Clarté","Reconnaissance","Mouvement","Créativité"};
@@ -217,6 +220,31 @@ public class MainActivity extends Activity {
                 }).show();
         });
         page.addView(needs,buttonParams());
+    }
+
+    private void startStateShift() {
+        final String[] directions={"M'apaiser","Retrouver un peu d'élan","Me sentir moins seul","Clarifier mes pensées","Me changer doucement les idées"};
+        final String[] actions={"Boire un verre d'eau et respirer près d'une fenêtre","Mettre une musique et bouger pendant une chanson","Envoyer un message simple à une personne de confiance","Écrire trois lignes pour vider ma tête","Faire une activité courte qui me fait du bien"};
+        final int[] selected={0};
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Étape 1 sur 3 • Accueillir")
+            .setMessage("Pas besoin de chasser ce que tu ressens.\n\nPrends quelques secondes pour nommer ton état actuel, sans te juger. Tu peux aussi passer cette étape.")
+            .setNegativeButton("Fermer",null)
+            .setPositiveButton("Continuer",(d,w)->new android.app.AlertDialog.Builder(this)
+                .setTitle("Étape 2 sur 3 • Choisir une direction")
+                .setSingleChoiceItems(directions,0,(dialog,which)->selected[0]=which)
+                .setNegativeButton("Retour",null)
+                .setPositiveButton("Continuer",(d2,w2)->new android.app.AlertDialog.Builder(this)
+                    .setTitle("Étape 3 sur 3 • Un petit mouvement")
+                    .setMessage("Piste douce :\n\n"+actions[selected[0]]+"\n\nTu peux l'adapter, choisir autre chose ou ne rien faire maintenant.")
+                    .setNegativeButton("Terminer",null)
+                    .setPositiveButton("Noter dans mon journal",(d3,w3)->{
+                        String draft="Mon état du moment :\n\nLa direction que je choisis : "+directions[selected[0]]+"\n\nUne petite possibilité : "+actions[selected[0]]+"\n\nAprès, je remarque : ";
+                        editor.setText(draft);
+                        editor.setSelection(editor.getText().length());
+                    }).show())
+                .show())
+            .show();
     }
 
     private void saveEntry() {
