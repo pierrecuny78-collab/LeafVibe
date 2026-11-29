@@ -187,7 +187,7 @@ public class MainActivity extends Activity {
                     }
                     if(selected.length()>14) {
                         String current=editor.getText().toString().trim();
-                        editor.setText(current.isEmpty()?selected.toString():current+"\\n"+selected);
+                        editor.setText(current.isEmpty()?selected.toString():current+"\n"+selected);
                         editor.setSelection(editor.getText().length());
                     }
                 }).show();
