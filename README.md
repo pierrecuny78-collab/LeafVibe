@@ -65,3 +65,15 @@ Les fonctions restent hors ligne. La compilation Android ne remplace pas un essa
 - Chaque application conserve son icône de lancement propre, réutilisée dans l'en-tête. Le contrôle CI vérifie que les quatre icônes de base sont distinctes et que les liens de partage sont présents.
 
 La version reste locale et hors ligne. Les fonctionnalités de géolocalisation, cartes, tableaux graphiques déplaçables et pièces jointes restent dans la feuille de route. La compilation CI et les contrôles statiques ne remplacent pas un test manuel sur téléphone.
+
+
+## Version 0.7.0 — quatre outils plus spécialisés
+
+- **LeafSoul** : parcours guidé en trois temps pour accueillir son état actuel, choisir une direction souhaitée et sélectionner une petite action. Le parcours ne promet pas de supprimer une émotion et laisse la possibilité de s'arrêter.
+- **LeafPulse** : minuteur de pause au choix (1, 2 ou 5 minutes), annulé dès la fermeture.
+- **LeafDream** : générateur d'associations inattendues pour débloquer la créativité, avec un canevas pour développer la piste.
+- **LeafExplore** : missions de découverte classées par curiosité, créativité, mouvement doux, apprentissage, lien humain ou observation.
+- Les quatre applications restent autonomes, hors ligne, avec leurs icônes de lanceur propres également affichées dans leur interface.
+- Le contrôle CI vérifie la présence de ces quatre nouvelles fonctions avant la compilation.
+
+Références de conception : [Daylio](https://daylio.net/) pour la capture d'humeur et les activités ; [Habitica](https://habitica.com/) pour les actions et la progression ludique. LeafVibe adapte ces idées à un usage personnel, sans classement social, pression de série ou partage automatique.
