@@ -188,6 +188,16 @@ public class MainActivity extends Activity {
             editor.setText(idea+"\n\nMa première piste : "); editor.setSelection(editor.getText().length());
         });
         page.addView(spark,buttonParams());
+        Button combine=button("Mélanger deux idées inattendues");
+        combine.setOnClickListener(v -> {
+            String[] nouns={"un jardin","une horloge","un nuage","un vélo","une bibliothèque","un phare","un jeu","une recette","un voyage","un animal"};
+            String[] twists={"qui change de forme","qui aide les voisins","qui fonctionne sans écran","qui raconte une histoire","qui se construit avec trois objets","qui rend un lieu plus accueillant","qui transforme une contrainte en jeu"};
+            java.util.Random random=new java.util.Random();
+            String idea="Imagine "+nouns[random.nextInt(nouns.length)]+" "+twists[random.nextInt(twists.length)]+".";
+            editor.setText("Défi d'association créative\n\n"+idea+"\n\nEt si… ?\n\nMa première version :\n\nCe qui me surprend :\n");
+            editor.setSelection(editor.getText().length());
+        });
+        page.addView(combine,buttonParams());
         Button plan=button("Transformer mon idée en mini-projet");
         plan.setOnClickListener(v -> {
             selectedCategory="Projet";
