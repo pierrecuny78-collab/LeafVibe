@@ -214,7 +214,7 @@ public class MainActivity extends Activity {
         title.setPadding(0,dp(22),0,dp(6)); page.addView(title);
         TextView hint=text("Personnalise tes petites actions. Elles sont conservées sur cet appareil.",13,false,Color.LTGRAY);
         page.addView(hint);
-        String tasksRaw=LeafStore.read(this,"pulse_custom_tasks","Boire de l'eau\\nBouger quelques minutes\\nFaire une vraie pause\\nPrendre l'air\\nPréparer demain");
+        String tasksRaw=LeafStore.read(this,"pulse_custom_tasks","Boire de l'eau\nBouger quelques minutes\nFaire une vraie pause\nPrendre l'air\nPréparer demain");
         java.util.ArrayList<String> tasks=new java.util.ArrayList<>();
         for(String line:tasksRaw.split("\\n")) {
             String clean=line.trim();
@@ -270,7 +270,7 @@ public class MainActivity extends Activity {
                         Toast.makeText(this,"Ajoute au moins une action.",Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    LeafStore.save(this,"pulse_custom_tasks",android.text.TextUtils.join("\\n",cleaned));
+                    LeafStore.save(this,"pulse_custom_tasks",android.text.TextUtils.join("\n",cleaned));
                     String draft=editor.getText().toString();
                     buildScreen();
                     editor.setText(draft);
