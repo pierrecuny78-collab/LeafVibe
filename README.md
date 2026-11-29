@@ -38,3 +38,16 @@ Les quatre applications proposent désormais la modification et la suppression i
 - Les quatre APK passent en version 0.3.0. GitHub Actions vérifie la présence des quatre fichiers et publie leurs empreintes SHA-256.
 
 Étude et décisions produit : [Recherche et design 0.3.0](docs/RECHERCHE-ET-DESIGN-0.3.0.md).
+
+
+## Version 0.5.0 — expérience enrichie
+
+- Tableau de bord local dans chacune des quatre applications : nombre d'éléments, activité sur les sept derniers jours et moyenne des évaluations.
+- LeafSoul : sélection de besoins personnels en multi-sélection.
+- LeafPulse : routine quotidienne à cases à cocher, progression et conservation locale par journée.
+- LeafDream : collections d'idées (idée libre, projet, rêve, inspiration, apprentissage, fabrication) ; la catégorie est conservée dans le journal.
+- LeafExplore : progression de quête en trois étapes, sauvegardée localement et réinitialisable.
+- Historique : affichage du type/catégorie de chaque élément.
+- Les quatre applications réutilisent chacune leur propre ressource `R.mipmap.ic_launcher` dans l'en-tête, identique à l'icône du lanceur Android.
+
+Les fonctions restent hors ligne. La compilation Android ne remplace pas un essai d'installation sur appareil réel.
