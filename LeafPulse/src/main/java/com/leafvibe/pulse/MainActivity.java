@@ -1,6 +1,7 @@
 package com.leafvibe.pulse;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -12,6 +13,9 @@ import com.leafvibe.core.LeafJournal;
 import com.leafvibe.core.LeafNavigator;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
     private final int navy=Color.rgb(15,27,43), accent=0xFF123D2B, panel=Color.rgb(31,52,69);
@@ -107,6 +111,12 @@ public class MainActivity extends Activity {
         TextView historyTitle=text("Mon historique",21,true,Color.WHITE);
         historyTitle.setPadding(0,dp(24),0,dp(8)); page.addView(historyTitle);
         history=text("",14,false,Color.LTGRAY); page.addView(history);
+        Button manage=button("Modifier ou supprimer une entrée");
+        manage.setOnClickListener(v -> manageEntries()); page.addView(manage,buttonParams());
+        Button export=button("Exporter mes données (JSON)");
+        export.setOnClickListener(v -> exportData()); page.addView(export,buttonParams());
+        Button importButton=button("Importer des données (JSON)");
+        importButton.setOnClickListener(v -> importData()); page.addView(importButton,buttonParams());
         Button clear=button("Effacer mon historique");
         clear.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
             .setTitle("Effacer l'historique ?")
@@ -126,6 +136,124 @@ public class MainActivity extends Activity {
         Toast.makeText(this,"Enregistré sur cet appareil",Toast.LENGTH_SHORT).show();
         refreshHistory();
     }
+    private static final int REQUEST_EXPORT = 4101;
+    private static final int REQUEST_IMPORT = 4102;
+
+    private void exportData() {
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/json");
+        intent.putExtra(Intent.EXTRA_TITLE, "LeafPulse-backup.json");
+        startActivityForResult(intent, REQUEST_EXPORT);
+    }
+
+    private void importData() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/json");
+        startActivityForResult(intent, REQUEST_IMPORT);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        try {
+            if (requestCode == REQUEST_EXPORT) {
+                JSONArray entries = LeafJournal.read(this);
+                JSONObject backup = new JSONObject();
+                backup.put("app", "LeafPulse");
+                backup.put("schemaVersion", 1);
+                backup.put("entries", entries);
+                try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {
+                    if (out == null) throw new Exception("Impossible d'ouvrir le fichier de destination.");
+                    out.write(backup.toString(2).getBytes(StandardCharsets.UTF_8));
+                    out.flush();
+                }
+                Toast.makeText(this, "Export terminé : " + entries.length() + " entrée(s)", Toast.LENGTH_LONG).show();
+            } else if (requestCode == REQUEST_IMPORT) {
+                StringBuilder raw = new StringBuilder();
+                try (InputStream in = getContentResolver().openInputStream(data.getData())) {
+                    if (in == null) throw new Exception("Impossible de lire ce fichier.");
+                    byte[] buffer = new byte[8192]; int count; int total = 0;
+                    while ((count = in.read(buffer)) != -1) {
+                        total += count;
+                        if (total > 2 * 1024 * 1024) throw new Exception("Fichier trop volumineux (maximum 2 Mo).");
+                        raw.append(new String(buffer, 0, count, StandardCharsets.UTF_8));
+                    }
+                }
+                JSONObject backup = new JSONObject(raw.toString());
+                int version = backup.optInt("schemaVersion", 0);
+                if (version != 1) throw new Exception("Version de sauvegarde non prise en charge.");
+                JSONArray entries = backup.optJSONArray("entries");
+                if (entries == null) throw new Exception("Aucune liste d'entrées valide.");
+                new android.app.AlertDialog.Builder(this)
+                    .setTitle("Importer " + entries.length() + " entrée(s) ?")
+                    .setMessage("Les entrées valides seront ajoutées. Les identifiants déjà présents seront ignorés. Rien ne sera remplacé.")
+                    .setNegativeButton("Annuler", null)
+                    .setPositiveButton("Importer", (dialog, which) -> {
+                        int added = LeafJournal.merge(this, entries);
+                        refreshHistory();
+                        Toast.makeText(this, added + " entrée(s) importée(s)", Toast.LENGTH_LONG).show();
+                    }).show();
+            }
+        } catch (Exception error) {
+            new android.app.AlertDialog.Builder(this).setTitle("Opération impossible")
+                .setMessage(error.getMessage() == null ? "Le fichier n'a pas pu être traité." : error.getMessage())
+                .setPositiveButton("OK", null).show();
+        }
+    }
+
+    private void manageEntries() {
+        JSONArray entries = LeafJournal.read(this);
+        if (entries.length() == 0) {
+            new android.app.AlertDialog.Builder(this).setMessage("Aucune entrée à gérer pour le moment.")
+                .setPositiveButton("OK", null).show(); return;
+        }
+        String[] labels = new String[entries.length()];
+        long[] ids = new long[entries.length()];
+        for (int i = entries.length() - 1, j = 0; i >= 0; i--, j++) {
+            JSONObject item = entries.optJSONObject(i);
+            ids[j] = item == null ? -1L : item.optLong("id", -1L);
+            String value = item == null ? "" : item.optString("text", "");
+            labels[j] = value.length() > 55 ? value.substring(0, 52) + "…" : value;
+        }
+        new android.app.AlertDialog.Builder(this).setTitle("Choisir une entrée")
+            .setItems(labels, (dialog, which) -> showEntryActions(ids[which]))
+            .setNegativeButton("Fermer", null).show();
+    }
+
+    private void showEntryActions(long id) {
+        JSONArray entries = LeafJournal.read(this);
+        JSONObject selected = null;
+        for (int i = 0; i < entries.length(); i++) {
+            JSONObject item = entries.optJSONObject(i);
+            if (item != null && item.optLong("id", -1L) == id) { selected = item; break; }
+        }
+        if (selected == null) { refreshHistory(); return; }
+        final JSONObject entry = selected;
+        new android.app.AlertDialog.Builder(this).setTitle("Gérer cette entrée")
+            .setItems(new String[]{"Modifier le texte", "Supprimer"}, (dialog, which) -> {
+                if (which == 0) {
+                    EditText input = new EditText(this);
+                    input.setText(entry.optString("text", ""));
+                    input.setMinLines(3);
+                    new android.app.AlertDialog.Builder(this).setTitle("Modifier")
+                        .setView(input).setNegativeButton("Annuler", null)
+                        .setPositiveButton("Enregistrer", (d, w) -> {
+                            if (LeafJournal.update(this, id, input.getText().toString(), entry.optInt("score", 3))) {
+                                refreshHistory(); Toast.makeText(this, "Entrée modifiée", Toast.LENGTH_SHORT).show();
+                            } else input.setError("Le texte ne peut pas être vide");
+                        }).show();
+                } else {
+                    new android.app.AlertDialog.Builder(this).setTitle("Supprimer cette entrée ?")
+                        .setNegativeButton("Annuler", null)
+                        .setPositiveButton("Supprimer", (d, w) -> {
+                            LeafJournal.delete(this, id); refreshHistory();
+                        }).show();
+                }
+            }).setNegativeButton("Annuler", null).show();
+    }
+
     private void refreshHistory() {
         JSONArray data=LeafJournal.read(this);
         StringBuilder out=new StringBuilder();
