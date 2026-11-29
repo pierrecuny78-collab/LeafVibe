@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(navy);
         getWindow().setNavigationBarColor(navy);
+        selectedCategory=LeafStore.read(this,"dream_category","Idée libre");
         buildScreen();
         LeafHandoff.receive(this, getIntent(), editor);
     }
@@ -189,7 +190,9 @@ public class MainActivity extends Activity {
         page.addView(spark,buttonParams());
         Button plan=button("Transformer mon idée en mini-projet");
         plan.setOnClickListener(v -> {
-            editor.setText("Mon idée :\n\nPourquoi elle me plaît :\n\nPremière petite étape :\n\nCe dont j'ai besoin :\n");
+            selectedCategory="Projet";
+            LeafStore.save(this,"dream_category",selectedCategory);
+            editor.setText("Mon projet\n\nIdée de départ :\n\nPourquoi ce projet compte :\n\nRésultat concret souhaité :\n\nÉtape 1 — commencer petit :\n\nÉtape 2 — tester :\n\nÉtape 3 — améliorer :\n\nRessources / personnes utiles :\n\nProchaine date de revue :\n");
             editor.setSelection(editor.getText().length());
         });
         page.addView(plan,buttonParams());
@@ -199,6 +202,7 @@ public class MainActivity extends Activity {
             .setItems(new String[]{"Idée libre","Projet","Rêve","Inspiration","À apprendre","À fabriquer"},(d,w)->{
                 String[] categories={"Idée libre","Projet","Rêve","Inspiration","À apprendre","À fabriquer"};
                 selectedCategory=categories[w];
+                LeafStore.save(this,"dream_category",selectedCategory);
                 category.setText("Organiser cette idée : "+selectedCategory);
             }).show());
         page.addView(category,buttonParams());
