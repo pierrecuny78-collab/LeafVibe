@@ -39,8 +39,16 @@ public class MainActivity extends Activity {
         page.setBackgroundColor(navy);
         scroll.addView(page);
 
-        TextView brand=text("LeafDream",30,true,Color.WHITE);
-        page.addView(brand);
+        LinearLayout brandRow=new LinearLayout(this);
+        brandRow.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView brandIcon=new ImageView(this);
+        brandIcon.setImageResource(R.mipmap.ic_launcher);
+        brandRow.addView(brandIcon,new LinearLayout.LayoutParams(dp(54),dp(54)));
+        TextView brand=text("LeafDream",28,true,Color.WHITE);
+        LinearLayout.LayoutParams brandTextParams=new LinearLayout.LayoutParams(-2,-2);
+        brandTextParams.leftMargin=dp(12);
+        brandRow.addView(brand,brandTextParams);
+        page.addView(brandRow);
         TextView subtitle=text("Idées • Rêves • Créativité",13,true,accent);
         subtitle.setPadding(0,dp(5),0,dp(18)); page.addView(subtitle);
         TextView intro=text("Capture tes idées avant qu'elles ne s'envolent. Un rêve peut rester libre ou devenir un projet.",16,false,Color.LTGRAY);
@@ -96,6 +104,8 @@ public class MainActivity extends Activity {
 
         TextView prompt=text("Comment pourrais-je lui donner une première forme ?",15,true,Color.WHITE);
         prompt.setPadding(0,dp(22),0,dp(8)); page.addView(prompt);
+        addSignatureTools(page);
+
         TextView privacy=text("Tes notes restent sur cet appareil. Rien n'est envoyé automatiquement.",12,false,Color.LTGRAY);
         page.addView(privacy);
 
@@ -128,6 +138,24 @@ public class MainActivity extends Activity {
         setContentView(scroll);
         refreshHistory();
     }
+    private void addSignatureTools(LinearLayout page) {
+        TextView title=text("Atelier créatif",20,true,Color.WHITE);
+        title.setPadding(0,dp(22),0,dp(8)); page.addView(title);
+        Button spark=button("Déclencher une idée inattendue");
+        spark.setOnClickListener(v -> {
+            String[] prompts={"Imagine un objet qui rendrait le quotidien plus simple.","Mélange deux univers qui n'ont rien en commun.","Raconte une histoire qui commence par une porte inconnue.","Invente une activité à faire avec trois objets autour de toi.","Dessine mentalement un lieu où tu aimerais te réfugier.","Transforme un problème banal en invention amusante."};
+            String idea=prompts[new java.util.Random().nextInt(prompts.length)];
+            editor.setText(idea+"\n\nMa première piste : "); editor.setSelection(editor.getText().length());
+        });
+        page.addView(spark,buttonParams());
+        Button plan=button("Transformer mon idée en mini-projet");
+        plan.setOnClickListener(v -> {
+            editor.setText("Mon idée :\n\nPourquoi elle me plaît :\n\nPremière petite étape :\n\nCe dont j'ai besoin :\n");
+            editor.setSelection(editor.getText().length());
+        });
+        page.addView(plan,buttonParams());
+    }
+
     private void saveEntry() {
         String value=editor.getText().toString().trim();
         if(value.isEmpty()){editor.setError("Écris quelques mots avant d'enregistrer");return;}
