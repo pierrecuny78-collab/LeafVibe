@@ -403,7 +403,7 @@ public class MainActivity extends Activity {
                             } else input.setError("Le texte ne peut pas être vide");
                         }).show();
                 } else if (which == 1) {
-                    LeafHandoff.share(this, getString(R.string.app_name), entry.optString("text", ""));
+                    LeafHandoff.share(this, "LeafExplore", entry.optString("text", ""));
                 } else {
                     new android.app.AlertDialog.Builder(this).setTitle("Supprimer cette entrée ?")
                         .setNegativeButton("Annuler", null)
