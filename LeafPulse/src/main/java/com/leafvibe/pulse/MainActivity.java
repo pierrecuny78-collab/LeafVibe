@@ -195,12 +195,14 @@ public class MainActivity extends Activity {
             final android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this)
                 .setTitle("Une pause pour toi").setView(clock)
                 .setNegativeButton("Fermer",null).create();
+            final android.os.CountDownTimer[] timerRef=new android.os.CountDownTimer[1];
             dialog.setOnShowListener(x -> {
-                new android.os.CountDownTimer(120000,1000){
+                timerRef[0]=new android.os.CountDownTimer(120000,1000){
                     public void onTick(long left){if(dialog.isShowing())clock.setText(String.format(java.util.Locale.getDefault(),"%02d:%02d",left/60000,(left/1000)%60));}
                     public void onFinish(){if(dialog.isShowing()){clock.setText("Bien joué, tu as pris ce temps.");}}
                 }.start();
             });
+            dialog.setOnDismissListener(x -> { if(timerRef[0]!=null) timerRef[0].cancel(); });
             dialog.show();
         });
         page.addView(timer,buttonParams());
@@ -269,7 +271,10 @@ public class MainActivity extends Activity {
                         return;
                     }
                     LeafStore.save(this,"pulse_custom_tasks",android.text.TextUtils.join("\\n",cleaned));
-                    Toast.makeText(this,"Routine enregistrée. Rouvre l'application pour afficher les nouvelles actions.",Toast.LENGTH_LONG).show();
+                    String draft=editor.getText().toString();
+                    buildScreen();
+                    editor.setText(draft);
+                    Toast.makeText(this,"Ta routine personnalisée est prête.",Toast.LENGTH_LONG).show();
                 }).show();
         });
         page.addView(customize,buttonParams());
