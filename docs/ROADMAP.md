@@ -35,6 +35,13 @@
 - [x] Quêtes LeafExplore personnalisables de deux à huit étapes.
 - [x] Vérifications statiques CI sur les intégrations et les quatre icônes distinctes.
 
+## Livré — 0.7.0
+- [x] LeafSoul : parcours guidé de transition émotionnelle en trois étapes, sans injonction à aller mieux.
+- [x] LeafPulse : pauses chronométrées de 1, 2 ou 5 minutes, arrêtées à la fermeture.
+- [x] LeafDream : générateur d'associations créatives inattendues.
+- [x] LeafExplore : missions classées par six thèmes.
+- [x] Contrôles CI des nouvelles fonctions et compilation des quatre APK.
+
 ## Prochaines versions
 
 ### 0.7.0 — LeafSoul plus visuel
