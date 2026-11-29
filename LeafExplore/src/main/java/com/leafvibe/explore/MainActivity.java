@@ -188,6 +188,23 @@ public class MainActivity extends Activity {
             editor.setSelection(editor.getText().length());
         });
         page.addView(quest,buttonParams());
+        Button themed=button("Choisir le genre de ma prochaine mission");
+        themed.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
+            .setTitle("Quelle aventure te tente ?")
+            .setItems(new String[]{"Curiosité","Créativité","Mouvement doux","Apprentissage","Lien humain","Observation"},(d,which)->{
+                String[][] missions={
+                    {"Repère trois détails que tu n'avais jamais remarqués autour de toi.","Trouve une question sur un lieu près de chez toi."},
+                    {"Imagine une histoire à partir d'un objet ordinaire.","Crée quelque chose avec ce que tu as déjà sous la main."},
+                    {"Pars marcher quelques minutes si tu en as envie.","Change de trajet ou découvre un nouvel endroit accessible."},
+                    {"Apprends cinq mots ou trois faits sur un sujet inconnu.","Regarde un tutoriel court et teste une idée."},
+                    {"Demande une recommandation à quelqu'un.","Envoie un message attentionné à une personne."},
+                    {"Observe les formes et couleurs autour de toi.","Trouve un détail insolite et garde-en une trace."}
+                };
+                String mission=missions[which][new java.util.Random().nextInt(missions[which].length)];
+                editor.setText("Ma mission • "+new String[]{"Curiosité","Créativité","Mouvement doux","Apprentissage","Lien humain","Observation"}[which]+"\n\n"+mission+"\n\nMon premier pas :\n\nCe que j'ai découvert :\n");
+                editor.setSelection(editor.getText().length());
+            }).show());
+        page.addView(themed,buttonParams());
         Button checklist=button("Préparer une sortie ou une aventure");
         checklist.setOnClickListener(v -> {
             editor.setText("Ma destination / mon idée :\n\nÀ emporter :\n☐ Téléphone chargé\n☐ Eau\n☐ Clés\n☐ Ce dont j'ai besoin\n\nCe que j'aimerais découvrir :\n");
