@@ -188,26 +188,32 @@ public class MainActivity extends Activity {
             Toast.makeText(this,idea,Toast.LENGTH_LONG).show();
         });
         page.addView(random,buttonParams());
-        Button timer=button("Démarrer une pause de 2 minutes");
-        timer.setOnClickListener(v -> {
-            final TextView clock=text("02:00",38,true,Color.WHITE);
-            clock.setGravity(Gravity.CENTER);
-            final android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this)
-                .setTitle("Une pause pour toi").setView(clock)
-                .setNegativeButton("Fermer",null).create();
-            final android.os.CountDownTimer[] timerRef=new android.os.CountDownTimer[1];
-            dialog.setOnShowListener(x -> {
-                timerRef[0]=new android.os.CountDownTimer(120000,1000){
-                    public void onTick(long left){if(dialog.isShowing())clock.setText(String.format(java.util.Locale.getDefault(),"%02d:%02d",left/60000,(left/1000)%60));}
-                    public void onFinish(){if(dialog.isShowing()){clock.setText("Bien joué, tu as pris ce temps.");}}
-                }.start();
-            });
-            dialog.setOnDismissListener(x -> { if(timerRef[0]!=null) timerRef[0].cancel(); });
-            dialog.show();
-        });
+        Button timer=button("Choisir la durée de ma pause");
+        timer.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
+            .setTitle("De combien de temps as-tu besoin ?")
+            .setItems(new String[]{"1 minute • souffler","2 minutes • faire une coupure","5 minutes • décrocher un instant"},(d,which)->startPauseTimer(new int[]{1,2,5}[which]))
+            .show());
         page.addView(timer,buttonParams());
     }
 
+
+    private void startPauseTimer(int minutes) {
+        final long duration=minutes*60000L;
+        final TextView clock=text(String.format(java.util.Locale.getDefault(),"%02d:00",minutes),38,true,Color.WHITE);
+        clock.setGravity(Gravity.CENTER);
+        final android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this)
+            .setTitle("Une pause pour toi").setView(clock)
+            .setNegativeButton("Fermer",null).create();
+        final android.os.CountDownTimer[] timerRef=new android.os.CountDownTimer[1];
+        dialog.setOnShowListener(x -> {
+            timerRef[0]=new android.os.CountDownTimer(duration,1000){
+                public void onTick(long left){if(dialog.isShowing())clock.setText(String.format(java.util.Locale.getDefault(),"%02d:%02d",left/60000,(left/1000)%60));}
+                public void onFinish(){if(dialog.isShowing())clock.setText("Tu as pris ce temps pour toi.");}
+            }.start();
+        });
+        dialog.setOnDismissListener(x -> { if(timerRef[0]!=null) timerRef[0].cancel(); });
+        dialog.show();
+    }
 
     private void addDailyRoutine(LinearLayout page) {
         TextView title=text("Ma routine douce du jour",20,true,Color.WHITE);
