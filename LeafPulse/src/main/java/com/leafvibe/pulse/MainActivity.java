@@ -392,7 +392,7 @@ public class MainActivity extends Activity {
         if (selected == null) { refreshHistory(); return; }
         final JSONObject entry = selected;
         new android.app.AlertDialog.Builder(this).setTitle("Gérer cette entrée")
-            .setItems(new String[]{"Modifier le texte", "Supprimer"}, (dialog, which) -> {
+            .setItems(new String[]{"Modifier le texte", "Partager vers un autre Leaf", "Supprimer"}, (dialog, which) -> {
                 if (which == 0) {
                     EditText input = new EditText(this);
                     input.setText(entry.optString("text", ""));
@@ -404,6 +404,8 @@ public class MainActivity extends Activity {
                                 refreshHistory(); Toast.makeText(this, "Entrée modifiée", Toast.LENGTH_SHORT).show();
                             } else input.setError("Le texte ne peut pas être vide");
                         }).show();
+                } else if (which == 1) {
+                    LeafHandoff.share(this, getString(R.string.app_name), entry.optString("text", ""));
                 } else {
                     new android.app.AlertDialog.Builder(this).setTitle("Supprimer cette entrée ?")
                         .setNegativeButton("Annuler", null)
