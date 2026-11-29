@@ -194,26 +194,65 @@ public class MainActivity extends Activity {
             editor.setSelection(editor.getText().length());
         });
         page.addView(checklist,buttonParams());
+        Button custom=button("Créer ou modifier ma quête");
+        custom.setOnClickListener(v -> {
+            String defaults=LeafStore.read(this,"explore_quest_labels","Choisir ce que je veux découvrir\nRéaliser une première étape\nGarder une trace de mon expérience");
+            EditText input=new EditText(this);
+            input.setMinLines(4);
+            input.setGravity(android.view.Gravity.TOP);
+            input.setText(defaults);
+            new android.app.AlertDialog.Builder(this).setTitle("Une étape par ligne (2 à 8)")
+                .setMessage("Écris des étapes simples et réalisables. Tu pourras cocher leur progression ensuite.")
+                .setView(input).setNegativeButton("Annuler",null)
+                .setPositiveButton("Enregistrer",(d,w)->{
+                    java.util.LinkedHashSet<String> cleaned=new java.util.LinkedHashSet<>();
+                    for(String line:input.getText().toString().split("\\n")) {
+                        String value=line.trim();
+                        if(!value.isEmpty() && value.length()<=100 && cleaned.size()<8) cleaned.add(value);
+                    }
+                    if(cleaned.size()<2) {
+                        Toast.makeText(this,"Il faut au moins deux étapes.",Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    String draft=editor.getText().toString();
+                    LeafStore.save(this,"explore_quest_labels",android.text.TextUtils.join("\n",cleaned));
+                    LeafStore.save(this,"explore_quest_steps","{}");
+                    buildScreen();
+                    editor.setText(draft);
+                    Toast.makeText(this,"Ta quête personnalisée est prête.",Toast.LENGTH_LONG).show();
+                }).show();
+        });
+        page.addView(custom,buttonParams());
     }
 
 
     private void addQuestProgress(LinearLayout page) {
         TextView title=text("Mon tableau de progression",20,true,Color.WHITE);
         title.setPadding(0,dp(22),0,dp(6)); page.addView(title);
-        TextView hint=text("Un parcours simple en trois étapes, conservé sur cet appareil.",13,false,Color.LTGRAY);
+        TextView hint=text("Un parcours personnel de 2 à 8 étapes, conservé sur cet appareil.",13,false,Color.LTGRAY);
         page.addView(hint);
+        String tasksRaw=LeafStore.read(this,"explore_quest_labels","Choisir ce que je veux découvrir\nRéaliser une première étape\nGarder une trace de mon expérience");
+        java.util.ArrayList<String> tasks=new java.util.ArrayList<>();
+        for(String line:tasksRaw.split("\\n")) {
+            String clean=line.trim();
+            if(!clean.isEmpty() && clean.length()<=100 && tasks.size()<8) tasks.add(clean);
+        }
+        if(tasks.size()<2) {
+            tasks.clear();
+            tasks.add("Choisir une découverte");
+            tasks.add("Réaliser une étape");
+        }
         String key="explore_quest_steps";
         org.json.JSONObject state;
         try { state=new org.json.JSONObject(LeafStore.read(this,key,"{}")); }
         catch(org.json.JSONException error) { state=new org.json.JSONObject(); }
         final org.json.JSONObject saved=state;
-        String[] tasks={"Choisir ce que je veux découvrir","Réaliser une première étape","Garder une trace de mon expérience"};
-        final CheckBox[] boxes=new CheckBox[tasks.length];
+        final CheckBox[] boxes=new CheckBox[tasks.size()];
         TextView progress=text("",14,true,accent);
-        for(int i=0;i<tasks.length;i++){
+        for(int i=0;i<tasks.size();i++){
             final int index=i;
             CheckBox check=new CheckBox(this);
-            check.setText(tasks[i]); check.setTextColor(Color.WHITE);
+            check.setText(tasks.get(i)); check.setTextColor(Color.WHITE);
             check.setButtonTintList(android.content.res.ColorStateList.valueOf(accent));
             check.setChecked(saved.optBoolean("step"+i,false));
             boxes[i]=check;
@@ -229,7 +268,7 @@ public class MainActivity extends Activity {
         Button reset=button("Réinitialiser mon parcours");
         reset.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
             .setTitle("Recommencer ce parcours ?")
-            .setMessage("Les trois cases seront décochées.")
+            .setMessage("Les étapes seront décochées.")
             .setNegativeButton("Annuler",null)
             .setPositiveButton("Recommencer",(d,w)->{
                 for(CheckBox box:boxes) box.setChecked(false);
