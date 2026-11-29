@@ -10,6 +10,7 @@ import android.view.Gravity;
 import android.widget.*;
 import android.text.InputType;
 import com.leafvibe.core.LeafJournal;
+import com.leafvibe.core.LeafHandoff;
 import com.leafvibe.core.LeafNavigator;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -30,7 +31,15 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(navy);
         getWindow().setNavigationBarColor(navy);
         buildScreen();
+        LeafHandoff.receive(this, getIntent(), editor);
     }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        LeafHandoff.receive(this, intent, editor);
+    }
+
     private void buildScreen() {
         ScrollView scroll=new ScrollView(this);
         LinearLayout page=new LinearLayout(this);
@@ -108,6 +117,10 @@ public class MainActivity extends Activity {
 
         TextView privacy=text("Tes notes restent sur cet appareil. Rien n'est envoyé automatiquement.",12,false,Color.LTGRAY);
         page.addView(privacy);
+
+        Button share=button("Partager un contenu avec un autre Leaf");
+        share.setOnClickListener(v -> LeafHandoff.share(this, "LeafPulse", editor.getText().toString()));
+        page.addView(share,buttonParams());
 
         TextView linksTitle=text("Continuer avec un autre Leaf",18,true,Color.WHITE);
         linksTitle.setPadding(0,dp(24),0,dp(8)); page.addView(linksTitle);
