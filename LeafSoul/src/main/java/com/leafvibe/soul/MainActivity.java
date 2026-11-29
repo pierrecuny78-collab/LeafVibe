@@ -39,8 +39,16 @@ public class MainActivity extends Activity {
         page.setBackgroundColor(navy);
         scroll.addView(page);
 
-        TextView brand=text("LeafSoul",30,true,Color.WHITE);
-        page.addView(brand);
+        LinearLayout brandRow=new LinearLayout(this);
+        brandRow.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView brandIcon=new ImageView(this);
+        brandIcon.setImageResource(R.mipmap.ic_launcher);
+        brandRow.addView(brandIcon,new LinearLayout.LayoutParams(dp(54),dp(54)));
+        TextView brand=text("LeafSoul",28,true,Color.WHITE);
+        LinearLayout.LayoutParams brandTextParams=new LinearLayout.LayoutParams(-2,-2);
+        brandTextParams.leftMargin=dp(12);
+        brandRow.addView(brand,brandTextParams);
+        page.addView(brandRow);
         TextView subtitle=text("LeafMood + LeafMind",13,true,accent);
         subtitle.setPadding(0,dp(5),0,dp(18)); page.addView(subtitle);
         TextView intro=text("Accueille ce que tu ressens, sans jugement. Tu peux noter une émotion, une pensée ou un besoin.",16,false,Color.LTGRAY);
@@ -96,6 +104,8 @@ public class MainActivity extends Activity {
 
         TextView prompt=text("Qu'est-ce qui pourrait m'aider maintenant ?",15,true,Color.WHITE);
         prompt.setPadding(0,dp(22),0,dp(8)); page.addView(prompt);
+        addSignatureTools(page);
+
         TextView privacy=text("Tes notes restent sur cet appareil. Rien n'est envoyé automatiquement.",12,false,Color.LTGRAY);
         page.addView(privacy);
 
@@ -128,6 +138,28 @@ public class MainActivity extends Activity {
         setContentView(scroll);
         refreshHistory();
     }
+    private void addSignatureTools(LinearLayout page) {
+        TextView title=text("Retrouver mon équilibre",20,true,Color.WHITE);
+        title.setPadding(0,dp(22),0,dp(8)); page.addView(title);
+        Button pause=button("Pause guidée • 5 sens");
+        pause.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
+            .setTitle("Revenir doucement au présent")
+            .setMessage("Prends ton temps, sans obligation.\n\n5 choses que tu vois.\n4 choses que tu peux toucher.\n3 sons que tu entends.\n2 odeurs que tu remarques.\n1 sensation dans ton corps.\n\nPuis demande-toi : de quoi ai-je besoin maintenant ?")
+            .setPositiveButton("J'ai terminé", (d,w) -> {
+                editor.setText("Après cette pause, je remarque que…");
+                editor.setSelection(editor.getText().length());
+            }).setNegativeButton("Plus tard",null).show());
+        page.addView(pause,buttonParams());
+        Button state=button("Trouver un autre état d'esprit");
+        state.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
+            .setTitle("De quoi aurais-tu besoin ?")
+            .setItems(new String[]{"M'apaiser","Retrouver de l'élan","Exprimer ce que je ressens","Me changer les idées","Me sentir relié"},(d,w)->{
+                String[] starts={"Je peux ralentir et respirer quelques instants.","Je peux commencer par une toute petite action.","Ce que je ressens mérite d'être entendu.","Je peux choisir une activité douce qui me détourne un instant.","Je pourrais envoyer un message à quelqu'un de confiance."};
+                editor.setText(starts[w]); editor.setSelection(editor.getText().length());
+            }).show());
+        page.addView(state,buttonParams());
+    }
+
     private void saveEntry() {
         String value=editor.getText().toString().trim();
         if(value.isEmpty()){editor.setError("Écris quelques mots avant d'enregistrer");return;}
