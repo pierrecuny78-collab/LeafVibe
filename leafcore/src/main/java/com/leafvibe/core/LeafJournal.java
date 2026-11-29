@@ -12,11 +12,14 @@ import java.util.Locale;
 public final class LeafJournal {
     private static final String FILE = "leaf_journal_v1";
     private static final String KEY = "entries";
+    private static final int MAX_ENTRIES = 5000;
+    private static final int MAX_TEXT_LENGTH = 10000;
     private LeafJournal() {}
 
     public static synchronized long add(Context context, String kind, String text, int score) {
-        if (text == null || text.trim().isEmpty()) return -1L;
+        if (text == null || text.trim().isEmpty() || text.trim().length() > MAX_TEXT_LENGTH) return -1L;
         JSONArray items = read(context);
+        while (items.length() >= MAX_ENTRIES) items.remove(0);
         long id = System.currentTimeMillis();
         while (contains(items, id)) id++;
         JSONObject item = new JSONObject();
@@ -39,7 +42,7 @@ public final class LeafJournal {
     }
 
     public static synchronized boolean update(Context context, long id, String text, int score) {
-        if (text == null || text.trim().isEmpty()) return false;
+        if (text == null || text.trim().isEmpty() || text.trim().length() > MAX_TEXT_LENGTH) return false;
         JSONArray items = read(context);
         for (int i = 0; i < items.length(); i++) {
             JSONObject item = items.optJSONObject(i);
@@ -75,7 +78,7 @@ public final class LeafJournal {
             JSONObject item = incoming.optJSONObject(i);
             if (item == null) continue;
             String value = item.optString("text", "").trim();
-            if (value.isEmpty()) continue;
+            if (value.isEmpty() || value.length() > MAX_TEXT_LENGTH) continue;
             long id = item.optLong("id", System.currentTimeMillis() + i);
             if (contains(current, id)) continue;
             JSONObject clean = new JSONObject();
