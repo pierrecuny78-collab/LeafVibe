@@ -9,6 +9,7 @@ import android.view.Gravity;
 import android.widget.*;
 import android.text.InputType;
 import com.leafvibe.core.LeafJournal;
+import com.leafvibe.core.LeafNavigator;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -93,6 +94,15 @@ public class MainActivity extends Activity {
         prompt.setPadding(0,dp(22),0,dp(8)); page.addView(prompt);
         TextView privacy=text("Tes notes restent sur cet appareil. Rien n'est envoyé automatiquement.",12,false,Color.LTGRAY);
         page.addView(privacy);
+
+        TextView linksTitle=text("Continuer avec un autre Leaf",18,true,Color.WHITE);
+        linksTitle.setPadding(0,dp(24),0,dp(8)); page.addView(linksTitle);
+        String[][] destinations={{"LeafPulse","com.leafvibe.pulse"},{"LeafDream","com.leafvibe.dream"},{"LeafExplore","com.leafvibe.explore"}};
+        for(String[] destination:destinations){
+            Button link=button("Ouvrir "+destination[0]);
+            link.setOnClickListener(v -> LeafNavigator.open(this,destination[1],destination[0]));
+            page.addView(link,buttonParams());
+        }
 
         TextView historyTitle=text("Mon historique",21,true,Color.WHITE);
         historyTitle.setPadding(0,dp(24),0,dp(8)); page.addView(historyTitle);
