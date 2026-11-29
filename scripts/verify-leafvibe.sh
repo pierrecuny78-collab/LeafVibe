@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+apps=(LeafSoul LeafPulse LeafDream LeafExplore)
+icon_hashes=()
+
+for app in "${apps[@]}"; do
+  main="$app/src/main/java/com/leafvibe/${app#Leaf}/MainActivity.java"
+  case "$app" in
+    LeafSoul) main="$app/src/main/java/com/leafvibe/soul/MainActivity.java" ;;
+    LeafPulse) main="$app/src/main/java/com/leafvibe/pulse/MainActivity.java" ;;
+    LeafDream) main="$app/src/main/java/com/leafvibe/dream/MainActivity.java" ;;
+    LeafExplore) main="$app/src/main/java/com/leafvibe/explore/MainActivity.java" ;;
+  esac
+  test -f "$main"
+  grep -Fq 'setImageResource(R.mipmap.ic_launcher)' "$main"
+  grep -Fq 'LeafHandoff.receive(this, getIntent(), editor)' "$main"
+  grep -Fq 'LeafHandoff.share(this' "$main"
+  grep -Fq 'Partager vers un autre Leaf' "$main"
+  grep -Fq 'Rechercher dans mon historique' "$main"
+  grep -Fq 'LeafInsights.summary(this, data)' "$main"
+  grep -Fq 'LeafStore.export(this)' "$main"
+  grep -Fq 'LeafStore.merge(this, backup.optJSONObject("localData"))' "$main"
+  test -f "$app/src/main/res/mipmap-anydpi/ic_launcher.xml"
+  test -f "$app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml"
+  icon_hashes+=("$(sha256sum "$app/src/main/res/mipmap-anydpi/ic_launcher.xml" | awk '{print $1}')")
+  echo "Integration verified: $app"
+done
+
+unique_icons="$(printf '%s\n' "${icon_hashes[@]}" | sort -u | wc -l)"
+test "$unique_icons" -eq 4
+
+grep -Fq 'pulse_custom_tasks' LeafPulse/src/main/java/com/leafvibe/pulse/MainActivity.java
+grep -Fq 'dream_category' LeafDream/src/main/java/com/leafvibe/dream/MainActivity.java
+grep -Fq 'explore_quest_labels' LeafExplore/src/main/java/com/leafvibe/explore/MainActivity.java
+grep -Fq 'Identifier mes besoins du moment' LeafSoul/src/main/java/com/leafvibe/soul/MainActivity.java
+
+echo "All LeafVibe integration checks passed; four distinct launcher icons found."
