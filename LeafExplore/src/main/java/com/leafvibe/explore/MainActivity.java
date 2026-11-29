@@ -425,11 +425,11 @@ public class MainActivity extends Activity {
             String searchable=(kind+" "+value+" "+item.optString("date","")).toLowerCase(java.util.Locale.getDefault());
             if(!historyFilter.isEmpty() && !searchable.contains(historyFilter)) continue;
             shown++;
-            out.append("• ").append(item.optString("date")).append(" — ").append(kind).append("\\n  ")
-                .append(value).append("\\n")
-                .append("  ").append(scores[Math.max(0,Math.min(4,item.optInt("score",3)-1))]).append("\\n\\n");
+            out.append("• ").append(item.optString("date")).append(" — ").append(kind).append("\n  ")
+                .append(value).append("\n")
+                .append("  ").append(scores[Math.max(0,Math.min(4,item.optInt("score",3)-1))]).append("\n\n");
         }
-        history.setText(out.length()==0?(historyFilter.isEmpty()?"Tes premiers moments apparaîtront ici.":"Aucun résultat pour cette recherche.") : shown+" résultat(s)\\n\\n"+out.toString());
+        history.setText(out.length()==0?(historyFilter.isEmpty()?"Tes premiers moments apparaîtront ici.":"Aucun résultat pour cette recherche.") : shown+" résultat(s)\n\n"+out.toString());
     }
     private TextView text(String value,int size,boolean bold,int color){
         TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);
