@@ -11,6 +11,7 @@ import android.widget.*;
 import android.text.InputType;
 import com.leafvibe.core.LeafJournal;
 import com.leafvibe.core.LeafInsights;
+import com.leafvibe.core.LeafStore;
 import com.leafvibe.core.LeafHandoff;
 import com.leafvibe.core.LeafNavigator;
 import org.json.JSONArray;
@@ -115,6 +116,7 @@ public class MainActivity extends Activity {
         TextView prompt=text("Quelle est la plus petite première étape ?",15,true,Color.WHITE);
         prompt.setPadding(0,dp(22),0,dp(8)); page.addView(prompt);
         addSignatureTools(page);
+        addDailyRoutine(page);
 
         TextView privacy=text("Tes notes restent sur cet appareil. Rien n'est envoyé automatiquement.",12,false,Color.LTGRAY);
         page.addView(privacy);
@@ -179,6 +181,45 @@ public class MainActivity extends Activity {
             dialog.show();
         });
         page.addView(timer,buttonParams());
+    }
+
+
+    private void addDailyRoutine(LinearLayout page) {
+        TextView title=text("Ma routine douce du jour",20,true,Color.WHITE);
+        title.setPadding(0,dp(22),0,dp(6)); page.addView(title);
+        TextView hint=text("Coche uniquement ce qui te fait du bien. Ta progression du jour est conservée localement.",13,false,Color.LTGRAY);
+        page.addView(hint);
+        String[] tasks={"Boire de l'eau","Bouger quelques minutes","Faire une vraie pause","Prendre l'air ou regarder dehors","Préparer une petite chose pour demain"};
+        String day=new java.text.SimpleDateFormat("yyyyMMdd",java.util.Locale.US).format(new java.util.Date());
+        String key="pulse_routine_"+day;
+        org.json.JSONObject state;
+        try { state=new org.json.JSONObject(LeafStore.read(this,key,"{}")); }
+        catch(org.json.JSONException error) { state=new org.json.JSONObject(); }
+        final org.json.JSONObject saved=state;
+        final CheckBox[] boxes=new CheckBox[tasks.length];
+        TextView progress=text("",14,true,accent);
+        for(int i=0;i<tasks.length;i++){
+            final int index=i;
+            CheckBox check=new CheckBox(this);
+            check.setText(tasks[i]); check.setTextColor(Color.WHITE);
+            check.setButtonTintList(android.content.res.ColorStateList.valueOf(accent));
+            check.setChecked(saved.optBoolean("task"+i,false));
+            boxes[i]=check;
+            check.setOnCheckedChangeListener((button,checked)->{
+                try { saved.put("task"+index,checked); LeafStore.save(this,key,saved.toString()); }
+                catch(org.json.JSONException ignored) { }
+                updateRoutineProgress(progress,boxes);
+            });
+            page.addView(check);
+        }
+        page.addView(progress);
+        updateRoutineProgress(progress,boxes);
+    }
+
+    private void updateRoutineProgress(TextView label, CheckBox[] boxes) {
+        int done=0;
+        for(CheckBox box:boxes) if(box!=null && box.isChecked()) done++;
+        label.setText(done+" / "+boxes.length+" actions cochées aujourd'hui");
     }
 
     private void saveEntry() {
