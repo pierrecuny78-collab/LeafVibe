@@ -22,6 +22,7 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends Activity {
     private final int navy=Color.rgb(15,27,43), accent=0xFF30234F, panel=Color.rgb(31,52,69);
     private EditText editor;
+    private String selectedCategory="Idée libre";
     private SeekBar scale;
     private TextView scaleValue, history, dashboard;
     private final String[] quick={"Une idée à explorer","Un projet créatif","Un endroit à imaginer","Quelque chose à apprendre","Une envie personnelle"};
@@ -168,12 +169,21 @@ public class MainActivity extends Activity {
             editor.setSelection(editor.getText().length());
         });
         page.addView(plan,buttonParams());
+        Button category=button("Organiser cette idée : "+selectedCategory);
+        category.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
+            .setTitle("Dans quelle collection la ranger ?")
+            .setItems(new String[]{"Idée libre","Projet","Rêve","Inspiration","À apprendre","À fabriquer"},(d,w)->{
+                String[] categories={"Idée libre","Projet","Rêve","Inspiration","À apprendre","À fabriquer"};
+                selectedCategory=categories[w];
+                category.setText("Organiser cette idée : "+selectedCategory);
+            }).show());
+        page.addView(category,buttonParams());
     }
 
     private void saveEntry() {
         String value=editor.getText().toString().trim();
         if(value.isEmpty()){editor.setError("Écris quelques mots avant d'enregistrer");return;}
-        LeafJournal.add(this,"Idée",value,scale.getProgress()+1);
+        LeafJournal.add(this,selectedCategory,value,scale.getProgress()+1);
         editor.setText("");
         Toast.makeText(this,"Enregistré sur cet appareil",Toast.LENGTH_SHORT).show();
         refreshHistory();
