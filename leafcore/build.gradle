@@ -1,0 +1,2 @@
+plugins { id 'com.android.library' }
+android { namespace 'com.leafvibe.core'; compileSdk 35; defaultConfig { minSdk 23 } }
