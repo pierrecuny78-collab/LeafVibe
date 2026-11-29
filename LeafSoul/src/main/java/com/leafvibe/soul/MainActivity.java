@@ -10,6 +10,7 @@ import android.view.Gravity;
 import android.widget.*;
 import android.text.InputType;
 import com.leafvibe.core.LeafJournal;
+import com.leafvibe.core.LeafStore;
 import com.leafvibe.core.LeafInsights;
 import com.leafvibe.core.LeafHandoff;
 import com.leafvibe.core.LeafNavigator;
@@ -252,7 +253,8 @@ public class MainActivity extends Activity {
                 JSONArray entries = LeafJournal.read(this);
                 JSONObject backup = new JSONObject();
                 backup.put("app", "LeafSoul");
-                backup.put("schemaVersion", 1);
+                backup.put("schemaVersion", 2);
+                backup.put("localData", LeafStore.export(this));
                 backup.put("entries", entries);
                 try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {
                     if (out == null) throw new Exception("Impossible d'ouvrir le fichier de destination.");
@@ -273,7 +275,7 @@ public class MainActivity extends Activity {
                 }
                 JSONObject backup = new JSONObject(raw.toString());
                 int version = backup.optInt("schemaVersion", 0);
-                if (version != 1) throw new Exception("Version de sauvegarde non prise en charge.");
+                if (version != 1 && version != 2) throw new Exception("Version de sauvegarde non prise en charge.");
                 JSONArray entries = backup.optJSONArray("entries");
                 if (entries == null) throw new Exception("Aucune liste d'entrées valide.");
                 new android.app.AlertDialog.Builder(this)
@@ -282,8 +284,9 @@ public class MainActivity extends Activity {
                     .setNegativeButton("Annuler", null)
                     .setPositiveButton("Importer", (dialog, which) -> {
                         int added = LeafJournal.merge(this, entries);
+                        int settings = LeafStore.merge(this, backup.optJSONObject("localData"));
                         refreshHistory();
-                        Toast.makeText(this, added + " entrée(s) importée(s)", Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, added + " entrée(s) et " + settings + " réglage(s) importé(s)", Toast.LENGTH_LONG).show();
                     }).show();
             }
         } catch (Exception error) {
