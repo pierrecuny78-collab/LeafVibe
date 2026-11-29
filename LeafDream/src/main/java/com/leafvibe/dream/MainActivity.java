@@ -25,6 +25,7 @@ public class MainActivity extends Activity {
     private String selectedCategory="Idée libre";
     private SeekBar scale;
     private TextView scaleValue, history, dashboard;
+    private String historyFilter = "";
     private final String[] quick={"Une idée à explorer","Un projet créatif","Un endroit à imaginer","Quelque chose à apprendre","Une envie personnelle"};
     private final String[] scores={"Un jour","Quand possible","Normale","Importante","Très importante"};
 
@@ -64,6 +65,12 @@ public class MainActivity extends Activity {
         subtitle.setPadding(0,dp(5),0,dp(18)); page.addView(subtitle);
         TextView intro=text("Capture tes idées avant qu'elles ne s'envolent. Un rêve peut rester libre ou devenir un projet.",16,false,Color.LTGRAY);
         intro.setPadding(0,0,0,dp(20)); page.addView(intro);
+        dashboard=text("",14,true,Color.WHITE);
+        dashboard.setPadding(dp(14),dp(14),dp(14),dp(14));
+        dashboard.setBackgroundColor(panel);
+        LinearLayout.LayoutParams dashboardParams=new LinearLayout.LayoutParams(-1,-2);
+        dashboardParams.bottomMargin=dp(18);
+        page.addView(dashboard,dashboardParams);
 
         TextView section=text("Un espace pour toi",21,true,Color.WHITE);
         page.addView(section);
@@ -135,6 +142,22 @@ public class MainActivity extends Activity {
 
         TextView historyTitle=text("Mon historique",21,true,Color.WHITE);
         historyTitle.setPadding(0,dp(24),0,dp(8)); page.addView(historyTitle);
+        EditText searchBox=new EditText(this);
+        searchBox.setSingleLine(true);
+        searchBox.setTextColor(Color.WHITE);
+        searchBox.setHintTextColor(Color.GRAY);
+        searchBox.setHint("Rechercher dans mon historique…");
+        searchBox.setPadding(dp(12),dp(8),dp(12),dp(8));
+        searchBox.setBackgroundTintList(android.content.res.ColorStateList.valueOf(accent));
+        searchBox.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence value,int start,int count,int after) {}
+            public void onTextChanged(CharSequence value,int start,int before,int count) {
+                historyFilter=value==null?"":value.toString().trim().toLowerCase(java.util.Locale.getDefault());
+                refreshHistory();
+            }
+            public void afterTextChanged(android.text.Editable value) {}
+        });
+        page.addView(searchBox,new LinearLayout.LayoutParams(-1,-2));
         history=text("",14,false,Color.LTGRAY); page.addView(history);
         Button manage=button("Modifier ou supprimer une entrée");
         manage.setOnClickListener(v -> manageEntries()); page.addView(manage,buttonParams());
@@ -310,13 +333,20 @@ public class MainActivity extends Activity {
         JSONArray data=LeafJournal.read(this);
         if (dashboard != null) dashboard.setText(LeafInsights.summary(this, data));
         StringBuilder out=new StringBuilder();
+        int shown=0;
         for(int i=data.length()-1;i>=0;i--){
             JSONObject item=data.optJSONObject(i);
-            if(item!=null) out.append("• ").append(item.optString("date")).append(" — ").append(item.optString("kind")).append("\n  ")
-                .append(item.optString("text")).append("\n")
-                .append("  ").append(scores[Math.max(0,Math.min(4,item.optInt("score",3)-1))]).append("\n\n");
+            if(item==null) continue;
+            String kind=item.optString("kind","");
+            String value=item.optString("text","");
+            String searchable=(kind+" "+value+" "+item.optString("date","")).toLowerCase(java.util.Locale.getDefault());
+            if(!historyFilter.isEmpty() && !searchable.contains(historyFilter)) continue;
+            shown++;
+            out.append("• ").append(item.optString("date")).append(" — ").append(kind).append("\\n  ")
+                .append(value).append("\\n")
+                .append("  ").append(scores[Math.max(0,Math.min(4,item.optInt("score",3)-1))]).append("\\n\\n");
         }
-        history.setText(out.length()==0?"Tes premiers moments apparaîtront ici.":out.toString());
+        history.setText(out.length()==0?(historyFilter.isEmpty()?"Tes premiers moments apparaîtront ici.":"Aucun résultat pour cette recherche.") : shown+" résultat(s)\\n\\n"+out.toString());
     }
     private TextView text(String value,int size,boolean bold,int color){
         TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);
