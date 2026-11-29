@@ -51,3 +51,17 @@ Les quatre applications proposent désormais la modification et la suppression i
 - Les quatre applications réutilisent chacune leur propre ressource `R.mipmap.ic_launcher` dans l'en-tête, identique à l'icône du lanceur Android.
 
 Les fonctions restent hors ligne. La compilation Android ne remplace pas un essai d'installation sur appareil réel.
+
+
+## Version 0.6.0 — tableaux de bord, recherche et parcours personnalisés
+
+- Les quatre applications affichent un tableau de bord vivant avec le volume du journal, les entrées des sept derniers jours et une moyenne d'évaluation.
+- Recherche instantanée dans l'historique par date, catégorie et texte.
+- Une entrée enregistrée peut être partagée vers un autre Leaf depuis son menu, avec le sélecteur Android et une confirmation à la réception.
+- Les sauvegardes JSON passent au schéma 2 : elles conservent aussi les réglages Leaf pris en charge. Les imports de schéma 1 restent acceptés et les préférences locales déjà présentes ne sont pas écrasées.
+- LeafPulse : routine quotidienne personnalisable (jusqu'à 10 actions), cases liées au nom de l'action et pause chronométrée annulée à la fermeture.
+- LeafDream : catégorie d'idée mémorisée et canevas de projet en étapes.
+- LeafExplore : quêtes personnalisables de 2 à 8 étapes, progression locale et réinitialisation.
+- Chaque application conserve son icône de lancement propre, réutilisée dans l'en-tête. Le contrôle CI vérifie que les quatre icônes de base sont distinctes et que les liens de partage sont présents.
+
+La version reste locale et hors ligne. Les fonctionnalités de géolocalisation, cartes, tableaux graphiques déplaçables et pièces jointes restent dans la feuille de route. La compilation CI et les contrôles statiques ne remplacent pas un test manuel sur téléphone.
