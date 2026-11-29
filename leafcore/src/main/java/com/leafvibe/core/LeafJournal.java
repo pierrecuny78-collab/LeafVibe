@@ -14,19 +14,22 @@ public final class LeafJournal {
     private static final String KEY = "entries";
     private LeafJournal() {}
 
-    public static synchronized void add(Context context, String kind, String text, int score) {
-        if (text == null || text.trim().isEmpty()) return;
+    public static synchronized long add(Context context, String kind, String text, int score) {
+        if (text == null || text.trim().isEmpty()) return -1L;
         JSONArray items = read(context);
+        long id = System.currentTimeMillis();
+        while (contains(items, id)) id++;
         JSONObject item = new JSONObject();
         try {
-            item.put("id", System.currentTimeMillis());
-            item.put("kind", kind);
+            item.put("id", id);
+            item.put("kind", kind == null ? "" : kind);
             item.put("text", text.trim());
-            item.put("score", score);
-            item.put("date", new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(new Date()));
+            item.put("score", Math.max(1, Math.min(5, score)));
+            item.put("date", new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", Locale.US).format(new Date()));
             items.put(item);
-        } catch (JSONException ignored) { return; }
+        } catch (JSONException ignored) { return -1L; }
         prefs(context).edit().putString(KEY, items.toString()).apply();
+        return id;
     }
 
     public static synchronized JSONArray read(Context context) {
@@ -35,8 +38,71 @@ public final class LeafJournal {
         catch (JSONException error) { return new JSONArray(); }
     }
 
+    public static synchronized boolean update(Context context, long id, String text, int score) {
+        if (text == null || text.trim().isEmpty()) return false;
+        JSONArray items = read(context);
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject item = items.optJSONObject(i);
+            if (item != null && item.optLong("id", -1L) == id) {
+                try {
+                    item.put("text", text.trim());
+                    item.put("score", Math.max(1, Math.min(5, score)));
+                    item.put("updatedAt", new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", Locale.US).format(new Date()));
+                    prefs(context).edit().putString(KEY, items.toString()).apply();
+                    return true;
+                } catch (JSONException ignored) { return false; }
+            }
+        }
+        return false;
+    }
+
+    public static synchronized boolean delete(Context context, long id) {
+        JSONArray source = read(context), result = new JSONArray();
+        boolean removed = false;
+        for (int i = 0; i < source.length(); i++) {
+            JSONObject item = source.optJSONObject(i);
+            if (item != null && item.optLong("id", -1L) == id) { removed = true; continue; }
+            if (item != null) result.put(item);
+        }
+        if (removed) prefs(context).edit().putString(KEY, result.toString()).apply();
+        return removed;
+    }
+
+    public static synchronized int merge(Context context, JSONArray incoming) {
+        JSONArray current = read(context);
+        int added = 0;
+        for (int i = 0; i < incoming.length() && current.length() < 5000; i++) {
+            JSONObject item = incoming.optJSONObject(i);
+            if (item == null) continue;
+            String value = item.optString("text", "").trim();
+            if (value.isEmpty()) continue;
+            long id = item.optLong("id", System.currentTimeMillis() + i);
+            if (contains(current, id)) continue;
+            JSONObject clean = new JSONObject();
+            try {
+                clean.put("id", id);
+                clean.put("kind", item.optString("kind", "Importé"));
+                clean.put("text", value);
+                clean.put("score", Math.max(1, Math.min(5, item.optInt("score", 3))));
+                clean.put("date", item.optString("date", "Date inconnue"));
+                current.put(clean);
+                added++;
+            } catch (JSONException ignored) { }
+        }
+        prefs(context).edit().putString(KEY, current.toString()).apply();
+        return added;
+    }
+
     public static synchronized void clear(Context context) {
         prefs(context).edit().remove(KEY).apply();
+    }
+
+    private static boolean contains(JSONArray items, long id) {
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject item = items.optJSONObject(i);
+            if (item != null && item.optLong("id", -1L) == id) return true;
+        }
+        return false;
     }
 
     private static SharedPreferences prefs(Context context) {
