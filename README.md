@@ -20,3 +20,8 @@ Monorepo Android : quatre applications indépendantes, une base technique commun
 ## Build
 Android Gradle Plugin 8.7.3, Gradle 8.9, JDK 17, compileSdk 35, minSdk 23.
 GitHub Actions compile les quatre variantes debug sur chaque push et à la demande.
+
+## Version 0.2.0 — interactive offline MVP
+All four apps now have quick prompts, a private timestamped journal, a subjective 1–5 scale, newest-first history, confirmed clear-history, and shortcuts to the other installed Leaf apps. App backup is disabled until manual export/import is ready.
+
+See [architecture and privacy](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md).
