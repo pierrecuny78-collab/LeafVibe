@@ -11,6 +11,7 @@ import android.widget.*;
 import android.text.InputType;
 import com.leafvibe.core.LeafJournal;
 import com.leafvibe.core.LeafInsights;
+import com.leafvibe.core.LeafStore;
 import com.leafvibe.core.LeafHandoff;
 import com.leafvibe.core.LeafNavigator;
 import org.json.JSONArray;
@@ -115,6 +116,7 @@ public class MainActivity extends Activity {
         TextView prompt=text("Quel est le premier pas concret ?",15,true,Color.WHITE);
         prompt.setPadding(0,dp(22),0,dp(8)); page.addView(prompt);
         addSignatureTools(page);
+        addQuestProgress(page);
 
         TextView privacy=text("Tes notes restent sur cet appareil. Rien n'est envoyé automatiquement.",12,false,Color.LTGRAY);
         page.addView(privacy);
@@ -169,6 +171,55 @@ public class MainActivity extends Activity {
             editor.setSelection(editor.getText().length());
         });
         page.addView(checklist,buttonParams());
+    }
+
+
+    private void addQuestProgress(LinearLayout page) {
+        TextView title=text("Mon tableau de progression",20,true,Color.WHITE);
+        title.setPadding(0,dp(22),0,dp(6)); page.addView(title);
+        TextView hint=text("Un parcours simple en trois étapes, conservé sur cet appareil.",13,false,Color.LTGRAY);
+        page.addView(hint);
+        String key="explore_quest_steps";
+        org.json.JSONObject state;
+        try { state=new org.json.JSONObject(LeafStore.read(this,key,"{}")); }
+        catch(org.json.JSONException error) { state=new org.json.JSONObject(); }
+        final org.json.JSONObject saved=state;
+        String[] tasks={"Choisir ce que je veux découvrir","Réaliser une première étape","Garder une trace de mon expérience"};
+        final CheckBox[] boxes=new CheckBox[tasks.length];
+        TextView progress=text("",14,true,accent);
+        for(int i=0;i<tasks.length;i++){
+            final int index=i;
+            CheckBox check=new CheckBox(this);
+            check.setText(tasks[i]); check.setTextColor(Color.WHITE);
+            check.setButtonTintList(android.content.res.ColorStateList.valueOf(accent));
+            check.setChecked(saved.optBoolean("step"+i,false));
+            boxes[i]=check;
+            check.setOnCheckedChangeListener((button,checked)->{
+                try { saved.put("step"+index,checked); LeafStore.save(this,key,saved.toString()); }
+                catch(org.json.JSONException ignored) { }
+                updateQuestProgress(progress,boxes);
+            });
+            page.addView(check);
+        }
+        page.addView(progress);
+        updateQuestProgress(progress,boxes);
+        Button reset=button("Réinitialiser mon parcours");
+        reset.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
+            .setTitle("Recommencer ce parcours ?")
+            .setMessage("Les trois cases seront décochées.")
+            .setNegativeButton("Annuler",null)
+            .setPositiveButton("Recommencer",(d,w)->{
+                for(CheckBox box:boxes) box.setChecked(false);
+                LeafStore.save(this,key,"{}");
+                updateQuestProgress(progress,boxes);
+            }).show());
+        page.addView(reset,buttonParams());
+    }
+
+    private void updateQuestProgress(TextView label, CheckBox[] boxes) {
+        int done=0;
+        for(CheckBox box:boxes) if(box!=null && box.isChecked()) done++;
+        label.setText(done+" / "+boxes.length+" étapes terminées");
     }
 
     private void saveEntry() {
