@@ -5,9 +5,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# Give each commit its own queue key so an orphaned pending run cannot block later APK builds.
 concurrency:
-  group: leafvibe-android-${{ github.ref }}
-  cancel-in-progress: true
+  group: leafvibe-android-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
