@@ -354,7 +354,7 @@ public class MainActivity extends Activity {
         StringBuilder out=new StringBuilder();
         for(int i=data.length()-1;i>=0;i--){
             JSONObject item=data.optJSONObject(i);
-            if(item!=null) out.append("• ").append(item.optString("date")).append(" — ")
+            if(item!=null) out.append("• ").append(item.optString("date")).append(" — ").append(item.optString("kind")).append("\n  ")
                 .append(item.optString("text")).append("\n")
                 .append("  ").append(scores[Math.max(0,Math.min(4,item.optInt("score",3)-1))]).append("\n\n");
         }
