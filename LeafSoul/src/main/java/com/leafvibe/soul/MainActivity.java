@@ -172,6 +172,27 @@ public class MainActivity extends Activity {
                 editor.setText(starts[w]); editor.setSelection(editor.getText().length());
             }).show());
         page.addView(state,buttonParams());
+        Button needs=button("Identifier mes besoins du moment");
+        needs.setOnClickListener(v -> {
+            String[] options={"Repos","Sécurité","Écoute","Lien social","Autonomie","Clarté","Reconnaissance","Mouvement","Créativité"};
+            boolean[] chosen=new boolean[options.length];
+            new android.app.AlertDialog.Builder(this).setTitle("Quels besoins comptent maintenant ?")
+                .setMultiChoiceItems(options,chosen,(dialog,which,checked)->chosen[which]=checked)
+                .setNegativeButton("Annuler",null)
+                .setPositiveButton("Ajouter à mon moment",(dialog,which)->{
+                    StringBuilder selected=new StringBuilder("Mes besoins : ");
+                    for(int i=0;i<options.length;i++) if(chosen[i]) {
+                        if(selected.length()>14) selected.append(", ");
+                        selected.append(options[i].toLowerCase(java.util.Locale.getDefault()));
+                    }
+                    if(selected.length()>14) {
+                        String current=editor.getText().toString().trim();
+                        editor.setText(current.isEmpty()?selected.toString():current+"\\n"+selected);
+                        editor.setSelection(editor.getText().length());
+                    }
+                }).show();
+        });
+        page.addView(needs,buttonParams());
     }
 
     private void saveEntry() {
