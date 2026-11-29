@@ -10,6 +10,7 @@ import android.view.Gravity;
 import android.widget.*;
 import android.text.InputType;
 import com.leafvibe.core.LeafJournal;
+import com.leafvibe.core.LeafInsights;
 import com.leafvibe.core.LeafHandoff;
 import com.leafvibe.core.LeafNavigator;
 import org.json.JSONArray;
@@ -22,7 +23,7 @@ public class MainActivity extends Activity {
     private final int navy=Color.rgb(15,27,43), accent=0xFF123D2B, panel=Color.rgb(31,52,69);
     private EditText editor;
     private SeekBar scale;
-    private TextView scaleValue, history;
+    private TextView scaleValue, history, dashboard;
     private final String[] quick={"Marcher 5 minutes","Boire un verre d'eau","M'étirer doucement","Mettre une musique","Ranger un petit espace","Prendre l'air"};
     private final String[] scores={"À plat","Faible","Moyenne","Bonne","Pleine"};
 
@@ -308,6 +309,7 @@ public class MainActivity extends Activity {
 
     private void refreshHistory() {
         JSONArray data=LeafJournal.read(this);
+        if (dashboard != null) dashboard.setText(LeafInsights.summary(this, data));
         StringBuilder out=new StringBuilder();
         for(int i=data.length()-1;i>=0;i--){
             JSONObject item=data.optJSONObject(i);
