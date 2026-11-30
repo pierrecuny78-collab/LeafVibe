@@ -18,11 +18,45 @@ public final class LeafHandoff {
             return;
         }
         if (value.length() > MAX_CHARS) value = value.substring(0, MAX_CHARS);
-        Intent send = new Intent(Intent.ACTION_SEND);
-        send.setType("text/plain");
-        send.putExtra(Intent.EXTRA_SUBJECT, source + " • contenu Leaf");
-        send.putExtra(Intent.EXTRA_TEXT, "Transmis depuis " + source + " :\n\n" + value);
-        activity.startActivity(Intent.createChooser(send, "Envoyer vers une application Leaf"));
+
+        String[][] targets = {
+            {"LeafSoul", "com.leafvibe.soul"},
+            {"LeafPulse", "com.leafvibe.pulse"},
+            {"LeafDream", "com.leafvibe.dream"},
+            {"LeafExplore", "com.leafvibe.explore"}
+        };
+        java.util.ArrayList<String> labels = new java.util.ArrayList<>();
+        java.util.ArrayList<String> packages = new java.util.ArrayList<>();
+        for (String[] target : targets) {
+            if (target[1].equals(activity.getPackageName())) continue;
+            try {
+                activity.getPackageManager().getApplicationInfo(target[1], 0);
+                labels.add("Envoyer vers " + target[0]);
+                packages.add(target[1]);
+            } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
+        }
+        labels.add("Partager avec une autre application…");
+        packages.add("");
+
+        new AlertDialog.Builder(activity)
+            .setTitle("Continuer dans l'écosystème Leaf")
+            .setItems(labels.toArray(new String[0]), (dialog, which) -> {
+                String targetPackage = packages.get(which);
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("text/plain");
+                send.putExtra(Intent.EXTRA_SUBJECT, source + " • contenu Leaf");
+                send.putExtra(Intent.EXTRA_TEXT, "Transmis depuis " + source + " :\\n\\n" + value);
+                try {
+                    if (targetPackage.isEmpty()) {
+                        activity.startActivity(Intent.createChooser(send, "Partager ce contenu"));
+                    } else {
+                        send.setPackage(targetPackage);
+                        activity.startActivity(send);
+                    }
+                } catch (Exception error) {
+                    Toast.makeText(activity, "Application destinataire indisponible.", Toast.LENGTH_SHORT).show();
+                }
+            }).show();
     }
 
     public static void receive(Activity activity, Intent intent, EditText editor) {
