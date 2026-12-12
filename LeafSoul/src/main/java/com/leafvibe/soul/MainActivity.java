@@ -220,6 +220,13 @@ public class MainActivity extends Activity {
                 }).show();
         });
         page.addView(needs,buttonParams());
+        Button review=button("Faire mon bilan personnel guidé");
+        review.setOnClickListener(v -> {
+            editor.setText("Mon bilan personnel\n\n1. Ce qui m'a donné de l'énergie :\n\n2. Ce qui m'en a pris :\n\n3. Une émotion souvent présente :\n\n4. Un besoin que je remarque :\n\n5. Une force ou une qualité que j'ai mobilisée :\n\n6. Une difficulté que je souhaite mieux comprendre :\n\n7. Une petite chose que je peux essayer :\n\nCe bilan est une observation personnelle, pas une évaluation ni un diagnostic.");
+            editor.setSelection(editor.getText().length());
+        });
+        page.addView(review,buttonParams());
+
     }
 
     private void startStateShift() {
