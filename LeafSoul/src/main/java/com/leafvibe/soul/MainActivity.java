@@ -124,12 +124,32 @@ public class MainActivity extends Activity {
         prompt.setPadding(0,dp(22),0,dp(8)); page.addView(prompt);
         addSignatureTools(page);
 
+        Button dialogue=button("Ouvrir un dialogue guidé");
+        dialogue.setOnClickListener(v -> {
+            String[] topics={"Faire le point sur moi","Préparer une conversation difficile","Comprendre une habitude","Faire un bilan positif"};
+            String[] prompts={"Ce que je ressens en ce moment :\n\nCe qui a déclenché cela :\n\nCe dont j'aurais besoin :\n\nUne petite chose que je peux faire pour moi :","Ce que j'aimerais dire :\n\nCe que je veux faire comprendre :\n\nCe que je ne veux pas :\n\nUne phrase pour commencer calmement :","Quand cela arrive :\n\nCe qui se passe juste avant :\n\nCe que j'en retire sur le moment :\n\nCe que cela me coûte ensuite :\n\nUne alternative à tester :","Un moment agréable :\n\nUne chose dont je peux être fier :\n\nUne difficulté traversée :\n\nCe que j'aimerais garder pour demain :"};
+            new android.app.AlertDialog.Builder(this).setTitle("Choisir le sujet de notre échange")
+                .setItems(topics,(dialog,which)->{
+                    String current=editor.getText().toString().trim();
+                    String next=prompts[which];
+                    editor.setText(current.isEmpty()?next:current+"\\n\\n— Dialogue guidé —\\n"+next);
+                    editor.setSelection(editor.getText().length());
+                    editor.requestFocus();
+                }).show();
+        });
+        page.addView(dialogue,buttonParams());
+
+
         TextView privacy=text("Tes notes restent sur cet appareil. Rien n'est envoyé automatiquement.",12,false,Color.LTGRAY);
         page.addView(privacy);
 
         Button share=button("Partager un contenu avec un autre Leaf");
         share.setOnClickListener(v -> LeafHandoff.share(this, "LeafSoul", editor.getText().toString()));
         page.addView(share,buttonParams());
+        Button exchanges=button("Consulter mes échanges Leaf");
+        exchanges.setOnClickListener(v -> LeafHandoff.showHistory(this, editor));
+        page.addView(exchanges,buttonParams());
+
 
         TextView linksTitle=text("Continuer avec un autre Leaf",18,true,Color.WHITE);
         linksTitle.setPadding(0,dp(24),0,dp(8)); page.addView(linksTitle);
