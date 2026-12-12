@@ -127,18 +127,7 @@ public class MainActivity extends Activity {
         addSignatureTools(page);
 
         Button dialogue=button("Ouvrir un dialogue guidé");
-        dialogue.setOnClickListener(v -> {
-            String[] topics={"Transformer une idée en projet","Comparer plusieurs idées","Trouver une solution créative","Faire le bilan d'un projet"};
-            String[] prompts={"Mon idée :\n\nPourquoi elle compte :\n\nÀ quoi ressemblerait une première version :\n\nTrois étapes possibles :\n1.\n2.\n3.\n\nLa prochaine action de 15 minutes :","Idée A :\n\nIdée B :\n\nCe qui m'enthousiasme le plus :\n\nCe qui est le plus simple à tester :\n\nMon choix provisoire et pourquoi :","Le problème à résoudre :\n\nTrois pistes, même imparfaites :\n1.\n2.\n3.\n\nLa piste à tester sans gros risque :\n\nComment savoir si elle fonctionne :","Ce qui a avancé :\n\nCe qui bloque :\n\nCe que j'ai appris :\n\nCe que je peux simplifier :\n\nLa prochaine étape :"};
-            new android.app.AlertDialog.Builder(this).setTitle("Choisir le sujet de notre échange")
-                .setItems(topics,(dialog,which)->{
-                    String current=editor.getText().toString().trim();
-                    String next=prompts[which];
-                    editor.setText(current.isEmpty()?next:current+"\\n\\n— Dialogue guidé —\\n"+next);
-                    editor.setSelection(editor.getText().length());
-                    editor.requestFocus();
-                }).show();
-        });
+        dialogue.setOnClickListener(v -> LeafHandoff.startGuided(this, editor, "Choisir le sujet de notre échange", ["Transformer une idée en projet","Comparer plusieurs idées","Trouver une solution créative","Faire le bilan d'un projet"], [["Quelle est mon idée ?","Pourquoi compte-t-elle pour moi ?","À quoi ressemblerait une première version simple ?","Quelle action de 15 minutes pourrait la lancer ?"],["Quelle est mon idée A ?","Quelle est mon idée B ?","Laquelle m'enthousiasme ou m'apprendrait le plus ?","Quel petit test m'aiderait à choisir ?"],["Quel problème ou défi voudrais-je résoudre ?","Quelles sont trois pistes possibles ?","Quelle piste est la plus simple à tester ?","Comment saurai-je si le test est utile ?"],["Qu'est-ce qui a avancé ?","Qu'est-ce qui bloque encore ?","Qu'ai-je appris et que puis-je simplifier ?","Quelle est la prochaine étape concrète ?"]]));
         page.addView(dialogue,buttonParams());
 
         addProjectTracker(page);
