@@ -125,6 +125,22 @@ public class MainActivity extends Activity {
         TextView prompt=text("Comment pourrais-je lui donner une première forme ?",15,true,Color.WHITE);
         prompt.setPadding(0,dp(22),0,dp(8)); page.addView(prompt);
         addSignatureTools(page);
+
+        Button dialogue=button("Ouvrir un dialogue guidé");
+        dialogue.setOnClickListener(v -> {
+            String[] topics={"Transformer une idée en projet","Comparer plusieurs idées","Trouver une solution créative","Faire le bilan d'un projet"};
+            String[] prompts={"Mon idée :\n\nPourquoi elle compte :\n\nÀ quoi ressemblerait une première version :\n\nTrois étapes possibles :\n1.\n2.\n3.\n\nLa prochaine action de 15 minutes :","Idée A :\n\nIdée B :\n\nCe qui m'enthousiasme le plus :\n\nCe qui est le plus simple à tester :\n\nMon choix provisoire et pourquoi :","Le problème à résoudre :\n\nTrois pistes, même imparfaites :\n1.\n2.\n3.\n\nLa piste à tester sans gros risque :\n\nComment savoir si elle fonctionne :","Ce qui a avancé :\n\nCe qui bloque :\n\nCe que j'ai appris :\n\nCe que je peux simplifier :\n\nLa prochaine étape :"};
+            new android.app.AlertDialog.Builder(this).setTitle("Choisir le sujet de notre échange")
+                .setItems(topics,(dialog,which)->{
+                    String current=editor.getText().toString().trim();
+                    String next=prompts[which];
+                    editor.setText(current.isEmpty()?next:current+"\\n\\n— Dialogue guidé —\\n"+next);
+                    editor.setSelection(editor.getText().length());
+                    editor.requestFocus();
+                }).show();
+        });
+        page.addView(dialogue,buttonParams());
+
         addProjectTracker(page);
 
         TextView privacy=text("Tes notes restent sur cet appareil. Rien n'est envoyé automatiquement.",12,false,Color.LTGRAY);
@@ -133,6 +149,10 @@ public class MainActivity extends Activity {
         Button share=button("Partager un contenu avec un autre Leaf");
         share.setOnClickListener(v -> LeafHandoff.share(this, "LeafDream", editor.getText().toString()));
         page.addView(share,buttonParams());
+        Button exchanges=button("Consulter mes échanges Leaf");
+        exchanges.setOnClickListener(v -> LeafHandoff.showHistory(this, editor));
+        page.addView(exchanges,buttonParams());
+
 
         TextView linksTitle=text("Continuer avec un autre Leaf",18,true,Color.WHITE);
         linksTitle.setPadding(0,dp(24),0,dp(8)); page.addView(linksTitle);
