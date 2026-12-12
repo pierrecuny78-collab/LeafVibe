@@ -227,6 +227,13 @@ public class MainActivity extends Activity {
         });
         page.addView(review,buttonParams());
 
+        Button pattern=button("Comprendre une difficulté qui revient");
+        pattern.setOnClickListener(v -> {
+            editor.setText("Observer une situation qui revient\\n\\n1. Dans quelle situation cela arrive-t-il ?\\n\\n2. Qu'est-ce qui se passe juste avant ?\\n\\n3. Qu'est-ce que je ressens ou remarque dans mon corps ?\\n\\n4. Quelles pensées me traversent ?\\n\\n5. Qu'est-ce que je fais ensuite ?\\n\\n6. Qu'est-ce qui m'aide, même un peu ?\\n\\n7. Qu'aimerais-je tester la prochaine fois ?\\n\\nDepuis quand cela arrive-t-il et à quelle fréquence ?\\n\\nCes observations peuvent m'aider à en parler à un professionnel si cela me gêne. Elles ne permettent pas de poser un diagnostic.");
+            editor.setSelection(editor.getText().length());
+        });
+        page.addView(pattern,buttonParams());
+
     }
 
     private void startStateShift() {
