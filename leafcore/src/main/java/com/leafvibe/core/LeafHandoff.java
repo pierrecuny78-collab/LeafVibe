@@ -218,4 +218,73 @@ public final class LeafHandoff {
         if ("LeafExplore".equalsIgnoreCase(name)) return "com.leafvibe.explore";
         return null;
     }
+
+    /** Run a guided conversation one question at a time, then append its recap to the draft. */
+    public static void startGuided(Activity activity, EditText destination, String title,
+                                   String[] topics, String[][] questions) {
+        if (activity == null || destination == null || topics == null || questions == null
+                || topics.length == 0 || topics.length != questions.length) return;
+        new AlertDialog.Builder(activity).setTitle(title)
+            .setItems(topics, (dialog, selected) -> {
+                if (selected < 0 || selected >= questions.length || questions[selected] == null
+                        || questions[selected].length == 0) return;
+                new GuidedSession(activity, destination, topics[selected], questions[selected]).show(0);
+            }).setNegativeButton("Annuler", null).show();
+    }
+
+    private static final class GuidedSession {
+        final Activity activity;
+        final EditText destination;
+        final String topic;
+        final String[] questions;
+        final String[] answers;
+        GuidedSession(Activity a, EditText d, String t, String[] q) {
+            activity=a; destination=d; topic=t; questions=q; answers=new String[q.length];
+        }
+        void show(int step) {
+            android.widget.LinearLayout panel=new android.widget.LinearLayout(activity);
+            panel.setOrientation(android.widget.LinearLayout.VERTICAL);
+            int pad=(int)(18*activity.getResources().getDisplayMetrics().density);
+            panel.setPadding(pad,pad/2,pad,0);
+            android.widget.TextView progress=new android.widget.TextView(activity);
+            progress.setText("Question "+(step+1)+" sur "+questions.length+" • "+topic);
+            panel.addView(progress);
+            android.widget.TextView prompt=new android.widget.TextView(activity);
+            prompt.setText(questions[step]); prompt.setPadding(0,pad/2,0,pad/2); panel.addView(prompt);
+            EditText answer=new EditText(activity);
+            answer.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+            answer.setMinLines(3); answer.setMaxLines(6);
+            answer.setGravity(android.view.Gravity.TOP|android.view.Gravity.START);
+            answer.setHint("Ta réponse (tu peux aussi passer)");
+            answer.setText(answers[step]==null?"":answers[step]); panel.addView(answer);
+            new AlertDialog.Builder(activity).setTitle("Dialogue guidé").setView(panel)
+                .setNegativeButton(step==0?"Annuler":"Précédent",(d,w)->{
+                    answers[step]=answer.getText().toString().trim();
+                    if(step>0) show(step-1);
+                })
+                .setNeutralButton("Passer",(d,w)->{answers[step]=""; next(step);})
+                .setPositiveButton(step==questions.length-1?"Terminer":"Suivant",(d,w)->{
+                    answers[step]=answer.getText().toString().trim(); next(step);
+                }).show();
+        }
+        void next(int step) {
+            if(step+1<questions.length){show(step+1);return;}
+            StringBuilder recap=new StringBuilder("Dialogue guidé • ").append(topic).append("\\n");
+            int count=0;
+            for(int i=0;i<questions.length;i++) if(answers[i]!=null&&!answers[i].trim().isEmpty()){
+                recap.append("\\n").append(i+1).append(". ").append(questions[i])
+                    .append("\\n").append(answers[i]).append("\\n"); count++;
+            }
+            if(count==0){Toast.makeText(activity,"Aucune réponse enregistrée.",Toast.LENGTH_SHORT).show();return;}
+            String current=destination.getText().toString().trim();
+            String result=current.isEmpty()?recap.toString():current+"\\n\\n——————————\\n"+recap;
+            if(result.length()>20000){Toast.makeText(activity,"Brouillon trop long. Enregistre-le avant d'ajouter ce bilan.",Toast.LENGTH_LONG).show();return;}
+            destination.setText(result); destination.setSelection(destination.getText().length());
+            destination.requestFocus();
+            Toast.makeText(activity,"Dialogue ajouté au brouillon : tu peux le modifier et l'enregistrer.",Toast.LENGTH_LONG).show();
+        }
+    }
+
 }
