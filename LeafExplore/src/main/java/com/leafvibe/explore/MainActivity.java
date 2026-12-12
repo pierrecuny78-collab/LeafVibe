@@ -304,7 +304,8 @@ public class MainActivity extends Activity {
     private void saveEntry() {
         String value=editor.getText().toString().trim();
         if(value.isEmpty()){editor.setError("Écris quelques mots avant d'enregistrer");return;}
-        LeafJournal.add(this,"Mission / découverte",value,scale.getProgress()+1);
+        long savedId=LeafJournal.add(this,"Mission / découverte",value,scale.getProgress()+1);
+        if(savedId<0){editor.setError("Impossible d'enregistrer : vérifie la longueur du texte (10 000 caractères maximum).");return;}
         editor.setText("");
         Toast.makeText(this,"Enregistré sur cet appareil",Toast.LENGTH_SHORT).show();
         refreshHistory();
