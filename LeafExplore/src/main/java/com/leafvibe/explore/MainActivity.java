@@ -253,6 +253,13 @@ public class MainActivity extends Activity {
                 editor.setSelection(editor.getText().length());
             }).show());
         page.addView(timeQuest,buttonParams());
+        Button memory=button("Conserver le souvenir d'une découverte");
+        memory.setOnClickListener(v -> {
+            editor.setText("Mon carnet de découverte\\n\\nDate et lieu / sujet :\\n\\nCe qui a attiré mon attention :\\n\\nTrois choses nouvelles que j'ai remarquées :\\n1. \\n2. \\n3. \\n\\nMon moment préféré :\\n\\nCe que cette expérience m'a appris sur mes goûts :\\n\\nCe que j'aimerais explorer ensuite :");
+            editor.setSelection(editor.getText().length());
+        });
+        page.addView(memory,buttonParams());
+
 
     }
 
