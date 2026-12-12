@@ -125,18 +125,7 @@ public class MainActivity extends Activity {
         addSignatureTools(page);
 
         Button dialogue=button("Ouvrir un dialogue guidé");
-        dialogue.setOnClickListener(v -> {
-            String[] topics={"Choisir une découverte","Préparer une sortie ou expérience","Sortir de ma zone de confort","Partager une découverte"};
-            String[] prompts={"Ce qui m'intéresse en ce moment :\n\nUne chose que je ne connais pas :\n\nUne découverte accessible :\n\nQuand et comment l'essayer :\n\nCe que j'aimerais en retenir :","Lieu ou thème :\n\nBudget / temps disponible :\n\nCe que je veux découvrir :\n\nCe que je dois préparer :\n\nUne alternative si le plan change :","Une petite nouveauté à essayer :\n\nPourquoi cela m'attire :\n\nCe qui me rend hésitant :\n\nUne version facile et rassurante :\n\nMon retour après l'expérience :","Ce que j'ai découvert :\n\nCe qui m'a surpris :\n\nCe que je recommande :\n\nÀ qui j'aimerais le transmettre :\n\nUne question pour continuer l'échange :"};
-            new android.app.AlertDialog.Builder(this).setTitle("Choisir le sujet de notre échange")
-                .setItems(topics,(dialog,which)->{
-                    String current=editor.getText().toString().trim();
-                    String next=prompts[which];
-                    editor.setText(current.isEmpty()?next:current+"\\n\\n— Dialogue guidé —\\n"+next);
-                    editor.setSelection(editor.getText().length());
-                    editor.requestFocus();
-                }).show();
-        });
+        dialogue.setOnClickListener(v -> LeafHandoff.startGuided(this, editor, "Choisir le sujet de notre échange", ["Choisir une découverte","Préparer une sortie ou expérience","Sortir de ma zone de confort","Partager une découverte"], [["Qu'est-ce qui m'intéresse en ce moment ?","Qu'est-ce que je ne connais pas encore ?","Quelle découverte accessible pourrais-je tenter ?","Qu'aimerais-je retenir de cette expérience ?"],["Quel lieu ou thème m'attire ?","Combien de temps et quel budget sont disponibles ?","Que dois-je préparer ?","Quelle alternative si le plan change ?"],["Quelle petite nouveauté me tente ?","Pourquoi cela m'attire-t-il ?","Qu'est-ce qui me rend hésitant ?","Quelle version facile pourrais-je tester ?"],["Qu'ai-je découvert ?","Qu'est-ce qui m'a surpris ?","À qui pourrais-je le recommander ?","Quelle question donnerait envie de poursuivre l'échange ?"]]));
         page.addView(dialogue,buttonParams());
 
         addQuestProgress(page);
