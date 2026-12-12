@@ -18,6 +18,7 @@ public final class LeafHandoff {
             return;
         }
         if (value.length() > MAX_CHARS) value = value.substring(0, MAX_CHARS);
+        final String shareValue = value;
 
         String[][] targets = {
             {"LeafSoul", "com.leafvibe.soul"},
@@ -45,7 +46,7 @@ public final class LeafHandoff {
                 Intent send = new Intent(Intent.ACTION_SEND);
                 send.setType("text/plain");
                 send.putExtra(Intent.EXTRA_SUBJECT, source + " • contenu Leaf");
-                send.putExtra(Intent.EXTRA_TEXT, "Transmis depuis " + source + " :\\n\\n" + value);
+                send.putExtra(Intent.EXTRA_TEXT, "Transmis depuis " + source + " :\n\n" + shareValue);
                 try {
                     if (targetPackage.isEmpty()) {
                         activity.startActivity(Intent.createChooser(send, "Partager ce contenu"));
