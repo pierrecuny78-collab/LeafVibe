@@ -231,6 +231,13 @@ public class MainActivity extends Activity {
             editor.setSelection(editor.getText().length());
         });
         page.addView(unblock,buttonParams());
+        Button review=button("Faire le point sur mes idées de la semaine");
+        review.setOnClickListener(v -> {
+            editor.setText("Bilan créatif de la semaine\\n\\nL'idée qui m'a le plus attiré :\\n\\nCe que j'ai essayé ou créé :\\n\\nCe que j'ai appris, même si cela n'a pas marché :\\n\\nUne idée à garder pour plus tard :\\n\\nLe projet que je veux faire avancer :\\n\\nLa prochaine action de 15 minutes :\\n\\nCe que je peux laisser de côté sans culpabiliser :");
+            editor.setSelection(editor.getText().length());
+        });
+        page.addView(review,buttonParams());
+
 
     }
 
