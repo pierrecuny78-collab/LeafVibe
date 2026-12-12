@@ -180,12 +180,20 @@ public class MainActivity extends Activity {
     private void addSignatureTools(LinearLayout page) {
         TextView title=text("Passer à l'action, à mon rythme",20,true,Color.WHITE);
         title.setPadding(0,dp(22),0,dp(8)); page.addView(title);
-        Button random=button("Surprends-moi avec une micro-action");
+        Button random=button("Trouver une micro-action adaptée à mon énergie");
         random.setOnClickListener(v -> {
-            String[] ideas={"Faire quelques pas et regarder au loin","Boire un verre d'eau tranquillement","Étendre les bras et relâcher les épaules","Ouvrir la fenêtre et respirer l'air frais","Lancer une chanson et bouger librement","Ranger uniquement un petit objet"};
-            String idea=ideas[new java.util.Random().nextInt(ideas.length)];
+            int level=scale==null?2:scale.getProgress();
+            String[][] ideas={
+                {"M'asseoir confortablement et relâcher les épaules","Boire quelques gorgées d'eau","Ouvrir la fenêtre et respirer tranquillement","Faire une pause sans écran pendant une minute"},
+                {"Ranger un seul objet à portée de main","M'étirer doucement pendant trente secondes","Préparer ce dont j'aurai besoin ensuite","Marcher quelques pas à mon rythme"},
+                {"Marcher cinq minutes et regarder autour de moi","Lancer une musique et bouger librement","Ranger une petite surface pendant trois minutes","Prendre l'air quelques instants"},
+                {"Faire une courte marche de dix minutes","Avancer sur une tâche pendant cinq minutes","Préparer une activité qui me fait envie","Faire quelques mouvements ou étirements"},
+                {"Commencer une tâche importante pendant dix minutes","Sortir marcher ou découvrir un nouvel endroit","Créer quelque chose pendant quelques minutes","Planifier une activité motivante et réaliste"}
+            };
+            String[] choices=ideas[Math.max(0,Math.min(4,level))];
+            String idea=choices[new java.util.Random().nextInt(choices.length)];
             editor.setText(idea); editor.setSelection(editor.getText().length());
-            Toast.makeText(this,idea,Toast.LENGTH_LONG).show();
+            Toast.makeText(this,"Suggestion selon ton énergie : "+idea,Toast.LENGTH_LONG).show();
         });
         page.addView(random,buttonParams());
         Button timer=button("Choisir la durée de ma pause");
