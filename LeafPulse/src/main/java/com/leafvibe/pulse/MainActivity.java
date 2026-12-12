@@ -202,6 +202,21 @@ public class MainActivity extends Activity {
             .setItems(new String[]{"1 minute • souffler","2 minutes • faire une coupure","5 minutes • décrocher un instant"},(d,which)->startPauseTimer(new int[]{1,2,5}[which]))
             .show());
         page.addView(timer,buttonParams());
+        Button antiScroll=button("Sortir du défilement automatique");
+        antiScroll.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
+            .setTitle("Reprendre la main sur mon attention")
+            .setMessage("1. Pose le téléphone hors de portée.\\n\\n2. Demande-toi ce que tu cherchais en l'ouvrant.\\n\\n3. Choisis une seule action de 2 minutes.\\n\\n4. Lance-la avant de reprendre ton téléphone.\\n\\nPas de culpabilité : tu peux recommencer autant de fois que nécessaire.")
+            .setNegativeButton("Plus tard",null)
+            .setPositiveButton("Choisir mon action",(d,w)->{
+                String[] choices={"Ranger un objet","Boire un verre d'eau","Ouvrir mon document ou mon projet","Faire quelques pas","Écrire la prochaine petite étape"};
+                new android.app.AlertDialog.Builder(this).setTitle("Ma première action")
+                    .setItems(choices,(d2,which)->{
+                        editor.setText("Je quitte le défilement pour 2 minutes.\\n\\nMon action : "+choices[which]+"\\n\\nAprès ces deux minutes, je décide librement de la suite.");
+                        editor.setSelection(editor.getText().length());
+                    }).show();
+            }).show());
+        page.addView(antiScroll,buttonParams());
+
     }
 
 
