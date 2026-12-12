@@ -125,18 +125,7 @@ public class MainActivity extends Activity {
         addSignatureTools(page);
 
         Button dialogue=button("Ouvrir un dialogue guidé");
-        dialogue.setOnClickListener(v -> {
-            String[] topics={"Démarrer une action de 5 minutes","Débloquer ma procrastination","Construire une routine réaliste","Faire le point sur mon énergie"};
-            String[] prompts={"L'action que je repousse :\n\nLa toute première étape :\n\nCe dont j'ai besoin :\n\nJe commence pendant 5 minutes à :\n\nAprès, je déciderai de la suite.","Ce qui me bloque :\n\nEst-ce trop flou, trop long ou inconfortable ?\n\nLa version la plus facile de cette tâche :\n\nMon premier geste maintenant :","Moment de la journée :\n\nHabitude minuscule :\n\nDéclencheur (après quoi ?) :\n\nVersion de secours les jours difficiles :\n\nComment je suivrai mes essais :","Mon énergie de 1 à 5 :\n\nCe qui me fatigue :\n\nCe qui me recharge :\n\nUne pause utile :\n\nUne action adaptée à mon énergie :"};
-            new android.app.AlertDialog.Builder(this).setTitle("Choisir le sujet de notre échange")
-                .setItems(topics,(dialog,which)->{
-                    String current=editor.getText().toString().trim();
-                    String next=prompts[which];
-                    editor.setText(current.isEmpty()?next:current+"\\n\\n— Dialogue guidé —\\n"+next);
-                    editor.setSelection(editor.getText().length());
-                    editor.requestFocus();
-                }).show();
-        });
+        dialogue.setOnClickListener(v -> LeafHandoff.startGuided(this, editor, "Choisir le sujet de notre échange", ["Démarrer une action de 5 minutes","Débloquer ma procrastination","Construire une routine réaliste","Faire le point sur mon énergie"], [["Quelle action est-ce que je repousse ?","Quelle est la toute première étape visible ?","Qu'est-ce qui pourrait me faciliter le départ ?","Quand est-ce que je commence ces cinq minutes ?"],["Qu'est-ce qui me bloque ?","La tâche est-elle trop floue, longue ou inconfortable ?","Quelle serait sa version la plus facile ?","Quel premier geste puis-je faire maintenant ?"],["Quelle habitude minuscule voudrais-je essayer ?","À quel moment ou après quelle action ?","Quelle version de secours pour les jours difficiles ?","Comment noter simplement mes essais ?"],["Mon énergie est à combien sur 5 ?","Qu'est-ce qui me fatigue actuellement ?","Qu'est-ce qui me recharge un peu ?","Quelle action correspond à mon énergie actuelle ?"]]));
         page.addView(dialogue,buttonParams());
 
         addDailyRoutine(page);
