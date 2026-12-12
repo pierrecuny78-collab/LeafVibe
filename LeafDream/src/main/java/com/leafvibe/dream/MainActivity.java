@@ -235,102 +235,112 @@ public class MainActivity extends Activity {
     }
 
 
+
+    private JSONArray readDreamProjects() {
+        try { return new JSONArray(LeafStore.read(this,"dream_projects","[]")); }
+        catch(org.json.JSONException error) { return new JSONArray(); }
+    }
+
+    private void refreshDreamProjects(LinearLayout list) {
+        list.removeAllViews();
+        JSONArray projects=readDreamProjects();
+        if(projects.length()==0) {
+            TextView empty=text("Aucun projet suivi pour le moment. Ajoute une idée que tu souhaites faire avancer.",14,false,Color.LTGRAY);
+            empty.setPadding(0,dp(8),0,dp(8)); list.addView(empty); return;
+        }
+        for(int i=0;i<projects.length();i++) {
+            JSONObject item=projects.optJSONObject(i);
+            if(item==null) continue;
+            final String id=item.optString("id","");
+            final String name=item.optString("name","Projet sans titre");
+            final String step=item.optString("nextStep","");
+            final boolean done=item.optBoolean("done",false);
+            TextView card=text((done?"✓ Terminé • ":"○ En cours • ")+name+"\\nProchaine étape : "+(step.isEmpty()?"À définir":step),15,true,Color.WHITE);
+            card.setPadding(dp(12),dp(12),dp(12),dp(12)); card.setBackgroundColor(panel);
+            LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);
+            cp.setMargins(0,dp(5),0,dp(5)); list.addView(card,cp);
+            card.setOnClickListener(v->showDreamProjectActions(list,id,name,step,done));
+        }
+    }
+
+    private void showDreamProjectActions(LinearLayout list,String id,String name,String step,boolean done) {
+        new android.app.AlertDialog.Builder(this).setTitle(name)
+            .setItems(new String[]{done?"Remettre en cours":"Marquer comme terminé","Modifier la prochaine étape","Supprimer le projet"},(dialog,which)->{
+                JSONArray projects=readDreamProjects();
+                JSONObject selected=null;
+                for(int i=0;i<projects.length();i++) {
+                    JSONObject item=projects.optJSONObject(i);
+                    if(item!=null && item.optString("id","").equals(id)) { selected=item; break; }
+                }
+                if(selected==null) return;
+                if(which==1) {
+                    EditText input=new EditText(this); input.setText(step); input.setHint("Prochaine petite étape");
+                    new android.app.AlertDialog.Builder(this).setTitle("Prochaine étape").setView(input)
+                        .setNegativeButton("Annuler",null).setPositiveButton("Enregistrer",(d,w)->{
+                            try {
+                                JSONArray latest=readDreamProjects();
+                                for(int i=0;i<latest.length();i++) {
+                                    JSONObject current=latest.optJSONObject(i);
+                                    if(current!=null && current.optString("id","").equals(id)) {
+                                        current.put("nextStep",input.getText().toString().trim().substring(0,Math.min(180,input.getText().toString().trim().length())));
+                                        break;
+                                    }
+                                }
+                                LeafStore.save(this,"dream_projects",latest.toString());
+                                refreshDreamProjects(list);
+                            } catch(org.json.JSONException ignored) { Toast.makeText(this,"Impossible d'enregistrer cette étape.",Toast.LENGTH_SHORT).show(); }
+                        }).show();
+                    return;
+                }
+                if(which==2) {
+                    JSONArray kept=new JSONArray();
+                    for(int i=0;i<projects.length();i++) {
+                        JSONObject current=projects.optJSONObject(i);
+                        if(current!=null && !current.optString("id","").equals(id)) kept.put(current);
+                    }
+                    LeafStore.save(this,"dream_projects",kept.toString());
+                    refreshDreamProjects(list); return;
+                }
+                try {
+                    selected.put("done",!done);
+                    LeafStore.save(this,"dream_projects",projects.toString());
+                    refreshDreamProjects(list);
+                } catch(org.json.JSONException ignored) { }
+            }).setNegativeButton("Fermer",null).show();
+    }
+
     private void addProjectTracker(LinearLayout page) {
         TextView title=text("Mes projets suivis",20,true,Color.WHITE);
         title.setPadding(0,dp(22),0,dp(6)); page.addView(title);
         TextView hint=text("Garde une trace de tes projets, de leur prochaine étape et de leur état. Tout reste local.",13,false,Color.LTGRAY);
         page.addView(hint);
-        LinearLayout list=new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout list=new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL);
         page.addView(list);
-        Runnable refresh=()->{
-            list.removeAllViews();
-            JSONArray projects;
-            try { projects=new JSONArray(LeafStore.read(this,"dream_projects","[]")); }
-            catch(org.json.JSONException error) { projects=new JSONArray(); }
-            if(projects.length()==0) {
-                TextView empty=text("Aucun projet suivi pour le moment. Ajoute une idée que tu souhaites faire avancer.",14,false,Color.LTGRAY);
-                empty.setPadding(0,dp(8),0,dp(8)); list.addView(empty);
-            }
-            for(int i=0;i<projects.length();i++) {
-                JSONObject project=projects.optJSONObject(i);
-                if(project==null) continue;
-                final String id=project.optString("id","");
-                final String name=project.optString("name","Projet sans titre");
-                final String nextStep=project.optString("nextStep","");
-                final boolean done=project.optBoolean("done",false);
-                TextView card=text((done?"✓ Terminé • ":"○ En cours • ")+name+"\nProchaine étape : "+(nextStep.isEmpty()?"À définir":nextStep),15,true,Color.WHITE);
-                card.setPadding(dp(12),dp(12),dp(12),dp(12));
-                card.setBackgroundColor(panel);
-                LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);
-                cp.setMargins(0,dp(5),0,dp(5)); list.addView(card,cp);
-                card.setOnClickListener(v->{
-                    JSONArray current;
-                    try { current=new JSONArray(LeafStore.read(this,"dream_projects","[]")); }
-                    catch(org.json.JSONException error) { current=new JSONArray(); }
-                    JSONObject selected=null;
-                    for(int j=0;j<current.length();j++) {
-                        JSONObject item=current.optJSONObject(j);
-                        if(item!=null && item.optString("id","").equals(id)) { selected=item; break; }
-                    }
-                    if(selected==null) return;
-                    final JSONObject target=selected;
-                    new android.app.AlertDialog.Builder(this).setTitle(name)
-                        .setItems(new String[]{done?"Remettre en cours":"Marquer comme terminé","Modifier la prochaine étape","Supprimer le projet"},(d,which)->{
-                            try {
-                                if(which==0) target.put("done",!done);
-                                else if(which==1) {
-                                    EditText input=new EditText(this);
-                                    input.setText(nextStep); input.setHint("Prochaine petite étape");
-                                    new android.app.AlertDialog.Builder(this).setTitle("Prochaine étape")
-                                        .setView(input).setNegativeButton("Annuler",null)
-                                        .setPositiveButton("Enregistrer",(dd,ww)->{
-                                            try { target.put("nextStep",input.getText().toString().trim()); LeafStore.save(this,"dream_projects",current.toString()); refresh.run(); }
-                                            catch(org.json.JSONException ignored) { }
-                                        }).show();
-                                    return;
-                                } else {
-                                    JSONArray kept=new JSONArray();
-                                    for(int j=0;j<current.length();j++) {
-                                        JSONObject item=current.optJSONObject(j);
-                                        if(item!=null && !item.optString("id","").equals(id)) kept.put(item);
-                                    }
-                                    LeafStore.save(this,"dream_projects",kept.toString()); refresh.run(); return;
-                                }
-                                LeafStore.save(this,"dream_projects",current.toString()); refresh.run();
-                            } catch(org.json.JSONException ignored) { }
-                        }).setNegativeButton("Fermer",null).show();
-                });
-            }
-        };
         Button add=button("Ajouter un projet à suivre");
         add.setOnClickListener(v->{
-            LinearLayout fields=new LinearLayout(this);
-            fields.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout fields=new LinearLayout(this); fields.setOrientation(LinearLayout.VERTICAL);
             EditText name=new EditText(this); name.setHint("Nom du projet"); fields.addView(name);
             EditText step=new EditText(this); step.setHint("Prochaine petite étape"); fields.addView(step);
-            new android.app.AlertDialog.Builder(this).setTitle("Nouveau projet")
-                .setView(fields).setNegativeButton("Annuler",null)
-                .setPositiveButton("Ajouter",(d,w)->{
+            new android.app.AlertDialog.Builder(this).setTitle("Nouveau projet").setView(fields)
+                .setNegativeButton("Annuler",null).setPositiveButton("Ajouter",(dialog,which)->{
                     String projectName=name.getText().toString().trim();
                     if(projectName.isEmpty()) { Toast.makeText(this,"Donne un nom au projet.",Toast.LENGTH_SHORT).show(); return; }
-                    JSONArray current;
-                    try { current=new JSONArray(LeafStore.read(this,"dream_projects","[]")); }
-                    catch(org.json.JSONException error) { current=new JSONArray(); }
-                    if(current.length()>=50) { Toast.makeText(this,"Limite de 50 projets suivis atteinte.",Toast.LENGTH_LONG).show(); return; }
+                    JSONArray projects=readDreamProjects();
+                    if(projects.length()>=50) { Toast.makeText(this,"Limite de 50 projets suivis atteinte.",Toast.LENGTH_LONG).show(); return; }
                     JSONObject item=new JSONObject();
                     try {
                         item.put("id",java.util.UUID.randomUUID().toString());
                         item.put("name",projectName.substring(0,Math.min(100,projectName.length())));
-                        item.put("nextStep",step.getText().toString().trim().substring(0,Math.min(180,step.getText().toString().trim().length())));
-                        item.put("done",false);
-                        item.put("createdAt",System.currentTimeMillis());
-                        current.put(item); LeafStore.save(this,"dream_projects",current.toString()); refresh.run();
+                        String next=step.getText().toString().trim();
+                        item.put("nextStep",next.substring(0,Math.min(180,next.length())));
+                        item.put("done",false); item.put("createdAt",System.currentTimeMillis());
+                        projects.put(item); LeafStore.save(this,"dream_projects",projects.toString());
+                        refreshDreamProjects(list);
                     } catch(org.json.JSONException ignored) { Toast.makeText(this,"Impossible d'enregistrer ce projet.",Toast.LENGTH_SHORT).show(); }
                 }).show();
         });
         page.addView(add,buttonParams());
-        refresh.run();
+        refreshDreamProjects(list);
     }
 
     private void saveEntry() {
