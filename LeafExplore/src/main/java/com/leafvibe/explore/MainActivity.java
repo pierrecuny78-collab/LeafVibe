@@ -240,6 +240,20 @@ public class MainActivity extends Activity {
                 }).show();
         });
         page.addView(custom,buttonParams());
+        Button timeQuest=button("Choisir une mission selon mon temps disponible");
+        timeQuest.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
+            .setTitle("Combien de temps as-tu envie d'y consacrer ?")
+            .setItems(new String[]{"5 minutes • tout près","15 minutes • petite exploration","30 minutes • mini-aventure"},(dialog,which)->{
+                String[] mission={
+                    "Observe trois détails nouveaux autour de toi. Note celui qui t'intrigue le plus.",
+                    "Découvre un sujet, un lieu ou une activité inconnue. Garde trois choses apprises.",
+                    "Choisis une destination accessible ou un thème qui t'intéresse. Prépare trois étapes et note ton meilleur souvenir."
+                };
+                editor.setText("Ma mission ("+new String[]{"5","15","30"}[which]+" minutes)\n\n"+mission[which]+"\n\nMon premier pas :\n\nCe que j'ai découvert :\n\nCe que j'aimerais explorer ensuite :");
+                editor.setSelection(editor.getText().length());
+            }).show());
+        page.addView(timeQuest,buttonParams());
+
     }
 
 
