@@ -23,8 +23,8 @@ public final class LeafInsights {
         currentStart.add(Calendar.DAY_OF_YEAR, -6);
         Calendar previousStart = (Calendar) currentStart.clone();
         previousStart.add(Calendar.DAY_OF_YEAR, -7);
-        Calendar previousEnd = (Calendar) currentStart.clone();
-        previousEnd.add(Calendar.MILLISECOND, -1);
+        Calendar nextStart = (Calendar) today.clone();
+        nextStart.add(Calendar.DAY_OF_YEAR, 1);
 
         int recent = 0;
         int previous = 0;
@@ -39,9 +39,9 @@ public final class LeafInsights {
                 Date date = parseDate(parser, item.optString("date", ""));
                 if (date == null) continue;
                 if (latest == null || date.after(latest)) latest = date;
-                if (!date.before(currentStart.getTime()) && !date.after(today.getTime())) {
+                if (!date.before(currentStart.getTime()) && date.before(nextStart.getTime())) {
                     recent++;
-                } else if (!date.before(previousStart.getTime()) && !date.after(previousEnd.getTime())) {
+                } else if (!date.before(previousStart.getTime()) && date.before(currentStart.getTime())) {
                     previous++;
                 }
             }
