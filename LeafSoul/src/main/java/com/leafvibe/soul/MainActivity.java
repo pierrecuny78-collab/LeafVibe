@@ -233,6 +233,21 @@ public class MainActivity extends Activity {
             editor.setSelection(editor.getText().length());
         });
         page.addView(pattern,buttonParams());
+        Button strengths=button("Repérer mes forces et mes ressources");
+        strengths.setOnClickListener(v -> {
+            String[] options={"Curiosité","Persévérance","Créativité","Écoute","Courage","Humour","Patience","Adaptabilité","Sens pratique","Générosité","Autonomie","Capacité à demander de l'aide"};
+            boolean[] chosen=new boolean[options.length];
+            new android.app.AlertDialog.Builder(this).setTitle("Quelles ressources reconnais-tu chez toi ?")
+                .setMultiChoiceItems(options,chosen,(d,w,checked)->chosen[w]=checked)
+                .setNegativeButton("Annuler",null).setPositiveButton("Ajouter à mon journal",(d,w)->{
+                    StringBuilder out=new StringBuilder("Mes forces et ressources :\\n");
+                    for(int i=0;i<options.length;i++) if(chosen[i]) out.append("• ").append(options[i]).append("\\n");
+                    out.append("\\nUn exemple où j'ai utilisé une de ces ressources :\\n\\nUne ressource que j'aimerais développer :");
+                    editor.setText(out.toString()); editor.setSelection(editor.getText().length());
+                }).show();
+        });
+        page.addView(strengths,buttonParams());
+
 
     }
 
