@@ -216,6 +216,21 @@ public class MainActivity extends Activity {
                 category.setText("Organiser cette idée : "+selectedCategory);
             }).show());
         page.addView(category,buttonParams());
+        Button next=button("Définir ma prochaine étape de 15 minutes");
+        next.setOnClickListener(v -> {
+            selectedCategory="Projet";
+            LeafStore.save(this,"dream_category",selectedCategory);
+            editor.setText("Ma prochaine étape (15 minutes maximum)\n\nProjet / idée :\n\nLe résultat minuscule que je veux obtenir :\n\nLa toute première action :\n\nCe dont j'ai besoin :\n\nCe qui pourrait me bloquer :\n\nMa solution de repli :\n\nQuand je m'y mets :\n\nAprès ces 15 minutes, je noterai :");
+            editor.setSelection(editor.getText().length());
+        });
+        page.addView(next,buttonParams());
+        Button unblock=button("Débloquer une idée qui stagne");
+        unblock.setOnClickListener(v -> {
+            editor.setText("Mon idée est bloquée parce que…\n\nCe que je sais déjà :\n\nCe que je ne sais pas encore :\n\nUne version plus simple serait…\n\nUne expérience sans risque que je peux tester :\n");
+            editor.setSelection(editor.getText().length());
+        });
+        page.addView(unblock,buttonParams());
+
     }
 
     private void saveEntry() {
