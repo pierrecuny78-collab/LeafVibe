@@ -19,7 +19,6 @@ public final class LeafHandoff {
         }
         if (value.length() > MAX_CHARS) value = value.substring(0, MAX_CHARS);
         final String shareValue = value;
-
         String[][] targets = {
             {"LeafSoul", "com.leafvibe.soul"},
             {"LeafPulse", "com.leafvibe.pulse"},
@@ -38,19 +37,17 @@ public final class LeafHandoff {
         }
         labels.add("Partager avec une autre application…");
         packages.add("");
-
         new AlertDialog.Builder(activity)
-            .setTitle("Continuer dans l'écosystème Leaf")
+            .setTitle("À qui transmettre ce contenu ?")
             .setItems(labels.toArray(new String[0]), (dialog, which) -> {
                 String targetPackage = packages.get(which);
                 Intent send = new Intent(Intent.ACTION_SEND);
                 send.setType("text/plain");
-                send.putExtra(Intent.EXTRA_SUBJECT, source + " • contenu Leaf");
-                send.putExtra(Intent.EXTRA_TEXT, "Transmis depuis " + source + " :\n\n" + shareValue);
+                send.putExtra(Intent.EXTRA_SUBJECT, source + " • message Leaf");
+                send.putExtra(Intent.EXTRA_TEXT, "Message depuis " + source + " :\n\n" + shareValue);
                 try {
-                    if (targetPackage.isEmpty()) {
-                        activity.startActivity(Intent.createChooser(send, "Partager ce contenu"));
-                    } else {
+                    if (targetPackage.isEmpty()) activity.startActivity(Intent.createChooser(send, "Partager ce contenu"));
+                    else {
                         send.setPackage(targetPackage);
                         activity.startActivity(send);
                     }
@@ -70,17 +67,32 @@ public final class LeafHandoff {
         if (value.isEmpty()) return;
         if (value.length() > MAX_CHARS) {
             Toast.makeText(activity, "Contenu trop long : maximum 10 000 caractères.", Toast.LENGTH_LONG).show();
+            intent.setAction(Intent.ACTION_VIEW);
             return;
         }
+        String subject = intent.getStringExtra(Intent.EXTRA_SUBJECT);
+        String sender = subject == null || subject.trim().isEmpty() ? "Une autre application" : subject.trim();
+        String preview = value.length() > 420 ? value.substring(0, 420) + "…" : value;
         new AlertDialog.Builder(activity)
-            .setTitle("Contenu reçu")
-            .setMessage("Un autre Leaf souhaite transmettre ce texte. Veux-tu l'ajouter dans ton éditeur ?\n\n"
-                    + (value.length() > 500 ? value.substring(0, 500) + "…" : value))
-            .setNegativeButton("Ignorer", (dialog, which) -> intent.setAction(Intent.ACTION_VIEW))
-            .setPositiveButton("Ajouter à mon éditeur", (dialog, which) -> {
+            .setTitle("Nouveau contenu reçu")
+            .setMessage(sender + " te transmet :\n\n" + preview + "\n\nQue souhaites-tu en faire ?")
+            .setNeutralButton("Ignorer", (dialog, which) -> intent.setAction(Intent.ACTION_VIEW))
+            .setNegativeButton("Ajouter à la suite", (dialog, which) -> {
+                String current = editor.getText().toString().trim();
+                String combined = current.isEmpty() ? value : current + "\n\n— Contenu reçu —\n" + value;
+                if (combined.length() > MAX_CHARS) {
+                    Toast.makeText(activity, "Ton brouillon est trop long pour ajouter ce contenu.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                editor.setText(combined);
+                editor.setSelection(editor.getText().length());
+                Toast.makeText(activity, "Contenu ajouté à la suite de ton brouillon.", Toast.LENGTH_LONG).show();
+                intent.setAction(Intent.ACTION_VIEW);
+            })
+            .setPositiveButton("Remplacer mon brouillon", (dialog, which) -> {
                 editor.setText(value);
                 editor.setSelection(editor.getText().length());
-                Toast.makeText(activity, "Contenu ajouté. Enregistre-le si tu veux le conserver.", Toast.LENGTH_LONG).show();
+                Toast.makeText(activity, "Contenu reçu. Tu peux le modifier puis l'enregistrer.", Toast.LENGTH_LONG).show();
                 intent.setAction(Intent.ACTION_VIEW);
             }).show();
     }
