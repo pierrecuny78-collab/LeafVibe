@@ -125,18 +125,7 @@ public class MainActivity extends Activity {
         addSignatureTools(page);
 
         Button dialogue=button("Ouvrir un dialogue guidé");
-        dialogue.setOnClickListener(v -> {
-            String[] topics={"Faire le point sur moi","Préparer une conversation difficile","Comprendre une habitude","Faire un bilan positif"};
-            String[] prompts={"Ce que je ressens en ce moment :\n\nCe qui a déclenché cela :\n\nCe dont j'aurais besoin :\n\nUne petite chose que je peux faire pour moi :","Ce que j'aimerais dire :\n\nCe que je veux faire comprendre :\n\nCe que je ne veux pas :\n\nUne phrase pour commencer calmement :","Quand cela arrive :\n\nCe qui se passe juste avant :\n\nCe que j'en retire sur le moment :\n\nCe que cela me coûte ensuite :\n\nUne alternative à tester :","Un moment agréable :\n\nUne chose dont je peux être fier :\n\nUne difficulté traversée :\n\nCe que j'aimerais garder pour demain :"};
-            new android.app.AlertDialog.Builder(this).setTitle("Choisir le sujet de notre échange")
-                .setItems(topics,(dialog,which)->{
-                    String current=editor.getText().toString().trim();
-                    String next=prompts[which];
-                    editor.setText(current.isEmpty()?next:current+"\\n\\n— Dialogue guidé —\\n"+next);
-                    editor.setSelection(editor.getText().length());
-                    editor.requestFocus();
-                }).show();
-        });
+        dialogue.setOnClickListener(v -> LeafHandoff.startGuided(this, editor, "Choisir le sujet de notre échange", ["Faire le point sur moi","Préparer une conversation difficile","Comprendre une habitude","Faire un bilan positif"], [["Qu'est-ce que je ressens en ce moment ?","Qu'est-ce qui a déclenché ou influencé ce ressenti ?","De quoi aurais-je besoin maintenant ?","Quelle petite chose pourrais-je faire pour moi ?"],["Qu'aimerais-je dire ?","Qu'est-ce que je veux faire comprendre ?","Quelle limite ou quel besoin est important pour moi ?","Comment commencer calmement cette conversation ?"],["Dans quelle situation cela arrive-t-il ?","Que se passe-t-il juste avant ?","Qu'est-ce que je fais ou ressens ensuite ?","Quelle alternative réaliste pourrais-je essayer ?"],["Quel moment m'a fait du bien ?","Qu'ai-je réussi, même modestement ?","Quelle difficulté ai-je traversée ?","Qu'aimerais-je garder pour demain ?"]]));
         page.addView(dialogue,buttonParams());
 
 
