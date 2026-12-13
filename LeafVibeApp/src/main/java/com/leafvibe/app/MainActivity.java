@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
       else if(index==2)quick=new String[]{"Déposer une idée","Clarifier un projet","Imaginer une possibilité","Définir un premier pas"};
       else quick=new String[]{"Choisir une découverte","Explorer un centre d'intérêt","Repérer une aptitude","Préparer une expérience"};
       for(String q:quick){Button b=button(q);root.addView(b);b.setOnClickListener(v->{note.append((note.length()>0?"\n\n":"")+q+"\n");note.requestFocus();});}
+      Button notebook=button("Carnet de notes — créer, retrouver et modifier");root.addView(notebook);notebook.setOnClickListener(v->showNotebook(index));
       TextView label=text("Ma note — écris ou dicte avec le clavier vocal",16,Color.WHITE,true);label.setPadding(0,dp(18),0,dp(8));root.addView(label);
       note=new EditText(this);note.setTextColor(Color.WHITE);note.setHintTextColor(0xFF8999A8);note.setHint(prompts[index]);note.setGravity(Gravity.TOP|Gravity.START);note.setMinLines(4);note.setPadding(dp(12),dp(12),dp(12),dp(12));note.setBackground(bg(0xFF1F3445,12));note.setText(getPreferences(0).getString("note_"+KEYS[index],""));root.addView(note,new LinearLayout.LayoutParams(-1,-2));
       Button save=button("Enregistrer ma note");root.addView(save);save.setOnClickListener(v->{getPreferences(0).edit().putString("note_"+KEYS[index],note.getText().toString()).apply();Toast.makeText(this,"Note enregistrée sur cet appareil",Toast.LENGTH_SHORT).show();});
@@ -68,6 +69,37 @@ public class MainActivity extends Activity {
       Button go=button("Transmettre cette note à un autre espace");root.addView(go);go.setOnClickListener(v->shareNote(index,note.getText().toString()));
       assistant=text("",14,0xFFDCE7EF,false);assistant.setPadding(dp(12),dp(12),dp(12),dp(12));assistant.setBackground(bg(0xFF1B2A3A,12));root.addView(assistant);
       Button back=button("← Retour à LeafVibe");root.addView(back);back.setOnClickListener(v->showHome());
+    }
+    private String notesKey(int index){return "notes_"+KEYS[index];}
+    private JSONArray readNotes(int index){
+      try{return new JSONArray(getPreferences(0).getString(notesKey(index),"[]"));}
+      catch(Exception e){return new JSONArray();}
+    }
+    private void showNotebook(int index){
+      base("Carnet — "+NAMES[index],"Notes personnelles propres à cet espace. Elles restent enregistrées sur ce téléphone.");
+      Button add=button("+ Nouvelle note");root.addView(add);add.setOnClickListener(v->editNotebookNote(index,-1,null));
+      JSONArray notes=readNotes(index);
+      if(notes.length()==0)root.addView(text("Aucune note pour le moment. Crée ta première note.",14,0xFFB7C7D5,false));
+      for(int i=0;i<notes.length();i++){
+        JSONObject item=notes.optJSONObject(i);if(item==null)continue;final int pos=i;
+        String title=item.optString("title","Note sans titre"),body=item.optString("body","");
+        Button entry=button(title+"\\n"+(body.length()>90?body.substring(0,90)+"…":body));root.addView(entry);entry.setOnClickListener(v->editNotebookNote(index,pos,item));
+        entry.setOnLongClickListener(v->{new AlertDialog.Builder(this).setTitle("Supprimer cette note ?").setMessage(title).setNegativeButton("Annuler",null).setPositiveButton("Supprimer",(d,w)->{JSONArray currentNotes=readNotes(index);JSONArray updated=new JSONArray();for(int n=0;n<currentNotes.length();n++)if(n!=pos)updated.put(currentNotes.opt(n));getPreferences(0).edit().putString(notesKey(index),updated.toString()).apply();showNotebook(index);}).show();return true;});
+      }
+      Button back=button("← Retour à "+NAMES[index]);root.addView(back);back.setOnClickListener(v->showPage(index));
+    }
+    private void editNotebookNote(int index,int position,JSONObject existing){
+      LinearLayout form=new LinearLayout(this);form.setOrientation(1);form.setPadding(dp(8),dp(4),dp(8),dp(4));
+      EditText title=new EditText(this);title.setSingleLine(true);title.setHint("Titre de la note");title.setText(existing==null?"":existing.optString("title",""));form.addView(title);
+      EditText body=new EditText(this);body.setHint("Écris ta note ici…");body.setGravity(Gravity.TOP);body.setMinLines(6);body.setText(existing==null?"":existing.optString("body",""));form.addView(body);
+      new AlertDialog.Builder(this).setTitle(existing==null?"Nouvelle note": "Modifier la note").setView(form).setNegativeButton("Annuler",null).setPositiveButton("Enregistrer",(d,w)->{
+        String t=title.getText().toString().trim(),b=body.getText().toString().trim();if(t.isEmpty()&&b.isEmpty()){Toast.makeText(this,"Note vide : rien à enregistrer.",Toast.LENGTH_SHORT).show();return;}
+        if(t.isEmpty())t="Note du "+new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm",java.util.Locale.FRANCE).format(new java.util.Date());
+        JSONArray notes=readNotes(index),updated=new JSONArray();JSONObject saved=new JSONObject();try{saved.put("title",t);saved.put("body",b);saved.put("updatedAt",System.currentTimeMillis());}catch(Exception ignored){}
+        for(int n=0;n<notes.length();n++){if(n==position)updated.put(saved);else updated.put(notes.opt(n));}
+        if(position<0)updated.put(saved);
+        getPreferences(0).edit().putString(notesKey(index),updated.toString()).apply();showNotebook(index);
+      }).show();
     }
     private void shareNote(int from,String value){
       String clean=value.trim();if(clean.isEmpty()){Toast.makeText(this,"Écris une note avant de la transmettre.",Toast.LENGTH_SHORT).show();return;}
