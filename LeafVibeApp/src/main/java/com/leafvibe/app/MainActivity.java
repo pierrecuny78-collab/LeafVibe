@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
       "Qu'est-ce que j'aimerais imaginer, créer ou essayer ? Quelle idée mérite un premier pas ?",
       "Qu'est-ce que j'aimerais découvrir ? Quelles activités ou aptitudes ai-je envie d'explorer ?"
     };
-    @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(0xFF0F1B2B);getWindow().setNavigationBarColor(0xFF0F1B2B);try{migrateLegacyPreferences();showHome();}catch(Exception e){base("Coffre sécurisé indisponible","LeafVibe n'a pas pu ouvrir son stockage chiffré. Aucune donnée ne sera enregistrée en clair. Vérifie le verrouillage Android puis redémarre l'application.");}}}
+    @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(0xFF0F1B2B);getWindow().setNavigationBarColor(0xFF0F1B2B);try{migrateLegacyPreferences();showHome();}catch(Exception e){base("Coffre sécurisé indisponible","LeafVibe n'a pas pu ouvrir son stockage chiffré. Aucune donnée ne sera enregistrée en clair. Vérifie le verrouillage Android puis redémarre l'application.");}}
     /** All LeafVibe settings and notebooks are encrypted at rest with an Android Keystore-backed AES-256 key. Fail closed: never fall back to plaintext preferences. */
     private SharedPreferences securePreferences(){
       if(securePrefs!=null)return securePrefs;
