@@ -329,15 +329,34 @@ public class MainActivity extends Activity {
         return response.getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content","Réponse vide.");
       }finally{c.disconnect();}
     }
+    private boolean isLoopbackHost(String host) {
+      if(host==null)return false;
+      String value=host.replace("[","").replace("]","");
+      return "localhost".equalsIgnoreCase(value)||"127.0.0.1".equals(value)||"::1".equals(value);
+    }
+    /** HTTP on a remote endpoint is accepted only for a literal private/link-local IP on a trusted LAN. */
+    private boolean isPrivateLanHost(String host) {
+      if(host==null)return false;
+      String value=host.replace("[","").replace("]","");
+      if(!(value.matches("[0-9.]+")||value.contains(":")))return false;
+      try {
+        java.net.InetAddress address=java.net.InetAddress.getByName(value);
+        return address.isSiteLocalAddress()||address.isLinkLocalAddress();
+      } catch(Exception ignored) { return false; }
+    }
+    private boolean isAllowedLlamaEndpoint(String endpoint) {
+      if(endpoint==null||endpoint.trim().isEmpty())return false;
+      android.net.Uri uri=android.net.Uri.parse(endpoint.trim());
+      String scheme=uri.getScheme(),host=uri.getHost();
+      if(host==null||uri.getUserInfo()!=null||uri.getFragment()!=null)return false;
+      if("https".equalsIgnoreCase(scheme))return true;
+      return "http".equalsIgnoreCase(scheme)&&(isLoopbackHost(host)||isPrivateLanHost(host));
+    }
     private String getConfiguredEndpoint() throws IOException {
       String endpoint=securePreferences().getString("llama_url","").trim();
-      if(endpoint.isEmpty()) throw new IOException("Aucun serveur Llama configuré. Le moteur Llama natif n'est pas encore intégré dans cette version.");
-      android.net.Uri uri=android.net.Uri.parse(endpoint);
-      String scheme=uri.getScheme(),host=uri.getHost();
-      boolean https="https".equalsIgnoreCase(scheme);
-      boolean loopbackHttp="http".equalsIgnoreCase(scheme)&&host!=null&&(host.equalsIgnoreCase("localhost")||host.equals("127.0.0.1")||host.equals("::1"));
-      if(host==null||(!https&&!loopbackHttp)||uri.getUserInfo()!=null||uri.getFragment()!=null)
-        throw new IOException("Adresse refusée. Utilise HTTPS, ou HTTP uniquement sur localhost/127.0.0.1.");
+      if(endpoint.isEmpty()) throw new IOException("Aucun serveur Llama configuré. Ouvre « Configurer / tester Llama local ».");
+      if(!isAllowedLlamaEndpoint(endpoint))
+        throw new IOException("Adresse refusée. Utilise HTTPS, localhost, ou une adresse IP privée du réseau local (192.168.x.x, 10.x.x.x ou 172.16 à 172.31.x.x).");
       return endpoint;
     }
     private HttpURLConnection openLlamaConnection(String endpoint) throws IOException {
@@ -374,9 +393,7 @@ public class MainActivity extends Activity {
         int selected=modes.getCheckedRadioButtonId();String mode=selected==mobile.getId()?"mobile":selected==manual.getId()?"manual":"wifi";
         String endpoint=url.getText().toString().trim();
         android.net.Uri parsed=android.net.Uri.parse(endpoint);String scheme=parsed.getScheme(),host=parsed.getHost();
-          boolean https="https".equalsIgnoreCase(scheme);
-          boolean localHttp="http".equalsIgnoreCase(scheme)&&host!=null&&(host.equalsIgnoreCase("localhost")||host.equals("127.0.0.1")||host.equals("::1"));
-          if(host==null||(!https&&!localHttp)||parsed.getUserInfo()!=null||parsed.getFragment()!=null){Toast.makeText(this,"Adresse refusée : utilise HTTPS, ou HTTP uniquement sur localhost.",Toast.LENGTH_LONG).show();return;}
+          if(!isAllowedLlamaEndpoint(endpoint)){Toast.makeText(this,"Adresse refusée : utilise HTTPS, localhost ou une IP privée du réseau local (pas d'adresse Internet en HTTP).",Toast.LENGTH_LONG).show();return;}
         android.content.SharedPreferences.Editor edit=securePreferences().edit().putString("network_mode",mode);
         edit.putString("llama_url",endpoint);
         edit.apply();
