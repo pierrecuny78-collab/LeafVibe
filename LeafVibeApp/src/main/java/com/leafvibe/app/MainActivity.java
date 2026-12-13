@@ -254,7 +254,7 @@ public class MainActivity extends Activity {
       TextView explain=text("Écris un sujet ou une situation. LeafSoul, LeafPulse, LeafDream et LeafExplore répondront chacun à leur tour. Tu peux conserver l'échange dans l'historique partagé.",14,Color.WHITE,false);root.addView(explain);
       EditText topic=new EditText(this);topic.setTextColor(Color.WHITE);topic.setHintTextColor(0xFF8999A8);topic.setHint("Quel sujet veux-tu leur soumettre ?");topic.setMinLines(3);topic.setGravity(Gravity.TOP);topic.setBackground(bg(0xFF1F3445,12));root.addView(topic,new LinearLayout.LayoutParams(-1,-2));
       TextView transcript=text(securePreferences().getString("council_history",""),14,0xFFDCE7EF,false);transcript.setPadding(dp(12),dp(12),dp(12),dp(12));transcript.setBackground(bg(0xFF1B2A3A,12));root.addView(transcript);
-      Button start=button("Lancer une discussion à quatre");root.addView(start);start.setOnClickListener(v->{String subject=topic.getText().toString().trim();if(subject.isEmpty()){Toast.makeText(this,"Écris d'abord un sujet.",Toast.LENGTH_SHORT).show();return;}start.setEnabled(false);transcript.setText("Les quatre Leaf préparent leurs réponses…");runCouncil(subject,transcript,start);});
+      Button start=button("Lancer une discussion à quatre");root.addView(start);start.setOnClickListener(v->{String subject=topic.getText().toString().trim();if(subject.isEmpty()){Toast.makeText(this,"Écris d'abord un sujet.",Toast.LENGTH_SHORT).show();return;}start.setEnabled(false);transcript.setText("Vérification et démarrage de Lama…");worker.execute(()->{try{ensureLlamaReadyForDiscussion();runOnUiThread(()->transcript.setText("Lama est prêt. Les quatre Leaf préparent leurs réponses…"));runCouncil(subject,transcript,start);}catch(Exception e){runOnUiThread(()->{transcript.setText("Impossible de démarrer la discussion : "+e.getMessage());start.setEnabled(true);});}});});
       Button clear=button("Effacer l'historique commun");root.addView(clear);clear.setOnClickListener(v->{securePreferences().edit().remove("council_history").apply();transcript.setText("Historique effacé.");});
       Button back=button("← Retour à LeafVibe");root.addView(back);back.setOnClickListener(v->showHome());
     }
@@ -331,6 +331,45 @@ public class MainActivity extends Activity {
       });
       Button back=button("← Retour à LeafVibe");root.addView(back);back.setOnClickListener(v->showHome());
     }
+    /** Start the on-device Termux llama-server only when the four-Leaf discussion is explicitly launched. */
+    private void ensureLlamaReadyForDiscussion() throws Exception {
+      String endpoint=getConfiguredEndpoint();
+      android.net.Uri uri=android.net.Uri.parse(endpoint);
+      String host=uri.getHost();
+      boolean local=isLoopbackHost(host);
+      if(isLlamaHealthy(endpoint))return;
+      if(!local)throw new IOException("Le serveur distant n'est pas joignable. Vérifie le PC et son réseau.");
+      if(checkSelfPermission("com.termux.permission.RUN_COMMAND")!=android.content.pm.PackageManager.PERMISSION_GRANTED) {
+        throw new IOException("Autorise LeafVibe à exécuter des commandes dans Termux : Paramètres Android > Applications > LeafVibe > Autorisations > Autorisations supplémentaires > « Exécuter des commandes dans Termux ». Vérifie aussi allow-external-apps=true dans Termux.");
+      }
+      Intent command=new Intent("com.termux.RUN_COMMAND");
+      command.setClassName("com.termux","com.termux.app.RunCommandService");
+      command.putExtra("com.termux.RUN_COMMAND_PATH","/data/data/com.termux/files/home/bin/leaf-lama-start.sh");
+      command.putExtra("com.termux.RUN_COMMAND_WORKDIR","/data/data/com.termux/files/home");
+      command.putExtra("com.termux.RUN_COMMAND_BACKGROUND",true);
+      command.putExtra("com.termux.RUN_COMMAND_COMMAND_LABEL","Démarrer Lama pour LeafVibe");
+      command.putExtra("com.termux.RUN_COMMAND_COMMAND_DESCRIPTION","Démarre llama.cpp local uniquement à la demande.");
+      try { startService(command); }
+      catch(Exception e) { throw new IOException("Termux n'a pas accepté la commande. Vérifie Termux, RUN_COMMAND et allow-external-apps=true.",e); }
+      long deadline=System.currentTimeMillis()+90000L;
+      while(System.currentTimeMillis()<deadline) {
+        if(isLlamaHealthy(endpoint))return;
+        Thread.sleep(1000L);
+      }
+      throw new IOException("Lama n'a pas répondu après 90 secondes. Ouvre Termux et consulte ~/leaf-lama.log.");
+    }
+    private boolean isLlamaHealthy(String endpoint) {
+      HttpURLConnection connection=null;
+      try {
+        android.net.Uri uri=android.net.Uri.parse(endpoint);
+        android.net.Uri health=uri.buildUpon().encodedPath("/health").clearQuery().fragment(null).build();
+        connection=openLlamaConnection(health.toString());
+        connection.setRequestMethod("GET");connection.setConnectTimeout(1500);connection.setReadTimeout(1500);
+        int code=connection.getResponseCode();
+        return code>=200&&code<300;
+      } catch(Exception ignored) { return false; }
+      finally { if(connection!=null)connection.disconnect(); }
+    }
     /** Explicit connection check only: GET /health does not start a chat or generate a reply. */
     private void testLlamaConnection(){
       worker.execute(()->{
@@ -390,7 +429,7 @@ public class MainActivity extends Activity {
     }
     private String getConfiguredEndpoint() throws IOException {
       String endpoint=securePreferences().getString("llama_url","").trim();
-      if(endpoint.isEmpty()) throw new IOException("Aucun serveur Llama configuré. Ouvre « Configurer / tester Llama local ».");
+      if(endpoint.isEmpty()) endpoint="http://127.0.0.1:8080/v1/chat/completions";
       if(!isAllowedLlamaEndpoint(endpoint))
         throw new IOException("Adresse refusée. Utilise HTTPS, localhost, ou une adresse IP privée du réseau local (192.168.x.x, 10.x.x.x ou 172.16 à 172.31.x.x).");
       return endpoint;
