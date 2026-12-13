@@ -3,6 +3,9 @@ package com.leafvibe.app;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import androidx.security.crypto.EncryptedSharedPreferences;
+import androidx.security.crypto.MasterKey;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -29,6 +32,7 @@ public class MainActivity extends Activity {
     private static final int[] COLORS={0xFF173B4A,0xFF123D2B,0xFF30234F,0xFF263B63};
     private static final int[] ICONS={R.drawable.icon_soul,R.drawable.icon_pulse,R.drawable.icon_dream,R.drawable.icon_explore};
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private SharedPreferences securePrefs;
     private LinearLayout root, content;
     private EditText note;
     private TextView status, assistant;
@@ -40,6 +44,21 @@ public class MainActivity extends Activity {
       "Qu'est-ce que j'aimerais découvrir ? Quelles activités ou aptitudes ai-je envie d'explorer ?"
     };
     @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(0xFF0F1B2B);getWindow().setNavigationBarColor(0xFF0F1B2B);showHome();}
+    /** All LeafVibe settings and notebooks are encrypted at rest with an Android Keystore-backed AES-256 key. Fail closed: never fall back to plaintext preferences. */
+    private SharedPreferences securePreferences(){
+      if(securePrefs!=null)return securePrefs;
+      try{
+        MasterKey key=new MasterKey.Builder(getApplicationContext())
+          .setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build();
+        securePrefs=EncryptedSharedPreferences.create(
+          getApplicationContext(),"leafvibe_encrypted_v1",key,
+          EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+          EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM);
+        return securePrefs;
+      }catch(Exception e){
+        throw new IllegalStateException("Le coffre chiffré LeafVibe est indisponible. Aucune donnée ne sera enregistrée en clair.",e);
+      }
+    }
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable bg(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
@@ -78,7 +97,7 @@ public class MainActivity extends Activity {
         JSONArray all=readNotes(index);JSONObject item=new JSONObject();
         item.put("title",type+" • "+new java.text.SimpleDateFormat("dd/MM HH:mm",java.util.Locale.FRANCE).format(new java.util.Date()));
         item.put("type",type);item.put("question",question);item.put("answer",answer);item.put("body",extra==null||extra.isEmpty()?answer:extra);item.put("updatedAt",System.currentTimeMillis());
-        all.put(item);getPreferences(0).edit().putString(notesKey(index),all.toString()).apply();
+        all.put(item);securePreferences().edit().putString(notesKey(index),all.toString()).apply();
         Toast.makeText(this,"Note enregistrée dans "+NAMES[index],Toast.LENGTH_SHORT).show();
       }catch(Exception e){Toast.makeText(this,"Impossible d'enregistrer cette note.",Toast.LENGTH_SHORT).show();}
     }
@@ -107,7 +126,7 @@ public class MainActivity extends Activity {
       String[] presets={"Réponse claire et précise","Comprendre en profondeur","Reformuler simplement","Obtenir des exemples du quotidien","Construire un plan d'action"};
       promptPicker=new Spinner(this);promptPicker.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,presets));root.addView(promptPicker);
       root.addView(text("2. Ta question",16,Color.WHITE,true));
-      note=new EditText(this);note.setTextColor(Color.WHITE);note.setHintTextColor(0xFF8999A8);note.setHint(prompts[index]);note.setGravity(Gravity.TOP|Gravity.START);note.setMinLines(4);note.setPadding(dp(12),dp(12),dp(12),dp(12));note.setBackground(bg(0xFF1F3445,12));note.setText(getPreferences(0).getString("note_"+KEYS[index],""));root.addView(note,new LinearLayout.LayoutParams(-1,-2));
+      note=new EditText(this);note.setTextColor(Color.WHITE);note.setHintTextColor(0xFF8999A8);note.setHint(prompts[index]);note.setGravity(Gravity.TOP|Gravity.START);note.setMinLines(4);note.setPadding(dp(12),dp(12),dp(12),dp(12));note.setBackground(bg(0xFF1F3445,12));note.setText(securePreferences().getString("note_"+KEYS[index],""));root.addView(note,new LinearLayout.LayoutParams(-1,-2));
       Button ask=button("Poser ma question à Llama");root.addView(ask);ask.setOnClickListener(v->{
         String question=note.getText().toString().trim();if(question.isEmpty()){note.setError("Écris ta question.");return;}
         lastQuestion=question;lastAnswer="";assistant.setText("Llama prépare une réponse…");String mode=String.valueOf(promptPicker.getSelectedItem());
@@ -133,7 +152,7 @@ public class MainActivity extends Activity {
     }
     private String notesKey(int index){return "notes_"+KEYS[index];}
     private JSONArray readNotes(int index){
-      try{return new JSONArray(getPreferences(0).getString(notesKey(index),"[]"));}
+      try{return new JSONArray(securePreferences().getString(notesKey(index),"[]"));}
       catch(Exception e){return new JSONArray();}
     }
     private void showNotebook(int index){
@@ -145,7 +164,7 @@ public class MainActivity extends Activity {
         JSONObject item=notes.optJSONObject(i);if(item==null)continue;final int pos=i;
         String title=item.optString("title","Note sans titre"),body=item.optString("body","");
         Button entry=button(title+"\\n"+(body.length()>90?body.substring(0,90)+"…":body));root.addView(entry);entry.setOnClickListener(v->editNotebookNote(index,pos,item));
-        entry.setOnLongClickListener(v->{new AlertDialog.Builder(this).setTitle("Supprimer cette note ?").setMessage(title).setNegativeButton("Annuler",null).setPositiveButton("Supprimer",(d,w)->{JSONArray currentNotes=readNotes(index);JSONArray updated=new JSONArray();for(int n=0;n<currentNotes.length();n++)if(n!=pos)updated.put(currentNotes.opt(n));getPreferences(0).edit().putString(notesKey(index),updated.toString()).apply();showNotebook(index);}).show();return true;});
+        entry.setOnLongClickListener(v->{new AlertDialog.Builder(this).setTitle("Supprimer cette note ?").setMessage(title).setNegativeButton("Annuler",null).setPositiveButton("Supprimer",(d,w)->{JSONArray currentNotes=readNotes(index);JSONArray updated=new JSONArray();for(int n=0;n<currentNotes.length();n++)if(n!=pos)updated.put(currentNotes.opt(n));securePreferences().edit().putString(notesKey(index),updated.toString()).apply();showNotebook(index);}).show();return true;});
       }
       Button back=button("← Retour à "+NAMES[index]);root.addView(back);back.setOnClickListener(v->showPage(index));
     }
@@ -159,7 +178,7 @@ public class MainActivity extends Activity {
         JSONArray notes=readNotes(index),updated=new JSONArray();JSONObject saved=new JSONObject();try{saved.put("title",t);saved.put("body",b);saved.put("updatedAt",System.currentTimeMillis());}catch(Exception ignored){}
         for(int n=0;n<notes.length();n++){if(n==position)updated.put(saved);else updated.put(notes.opt(n));}
         if(position<0)updated.put(saved);
-        getPreferences(0).edit().putString(notesKey(index),updated.toString()).apply();showNotebook(index);
+        securePreferences().edit().putString(notesKey(index),updated.toString()).apply();showNotebook(index);
       }).show();
     }
     private void shareNote(int from,String value){
@@ -171,29 +190,29 @@ public class MainActivity extends Activity {
           .setMessage("De : "+NAMES[from]+"\\nVers : "+NAMES[target]+"\\n\\nAperçu :\\n"+(clean.length()>500?clean.substring(0,500)+"…":clean)+"\\n\\nCopie locale uniquement, sans envoi réseau. Confirmer ?")
           .setNegativeButton("Annuler",null).setPositiveButton("Confirmer",(dialog,which)->{
             String marker="[Transmis depuis "+NAMES[from]+"]\\n"+clean;
-            String old=getPreferences(0).getString("note_"+KEYS[target],"");
+            String old=securePreferences().getString("note_"+KEYS[target],"");
             if(old.contains(marker)){Toast.makeText(this,"Contenu déjà présent dans "+NAMES[target]+".",Toast.LENGTH_SHORT).show();return;}
-            getPreferences(0).edit().putString("note_"+KEYS[target],old+(old.isEmpty()?"":"\\n\\n")+marker)
-              .putString("transfer_log",getPreferences(0).getString("transfer_log","")+"\\n"+System.currentTimeMillis()+"|"+NAMES[from]+"|"+NAMES[target]).apply();
+            securePreferences().edit().putString("note_"+KEYS[target],old+(old.isEmpty()?"":"\\n\\n")+marker)
+              .putString("transfer_log",securePreferences().getString("transfer_log","")+"\\n"+System.currentTimeMillis()+"|"+NAMES[from]+"|"+NAMES[target]).apply();
             new AlertDialog.Builder(this).setTitle("Transfert effectué").setMessage("Copie ajoutée dans "+NAMES[target]+". L'original reste dans "+NAMES[from]+".").setPositiveButton("OK",null).show();
           }).show();
       }).show();
     }
-    private void showSummary(){base("Bilan LeafVibe","Synthèse des notes locales — aucun diagnostic.");StringBuilder all=new StringBuilder();for(int i=0;i<4;i++){String n=getPreferences(0).getString("note_"+KEYS[i],"").trim();TextView t=text(NAMES[i]+"\n"+(n.isEmpty()?"Aucune note enregistrée.":n),14,Color.WHITE,false);t.setPadding(dp(12),dp(12),dp(12),dp(12));t.setBackground(bg(COLORS[i],12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(10);root.addView(t,p);if(!n.isEmpty())all.append(NAMES[i]).append(": ").append(n).append("\n\n");}
+    private void showSummary(){base("Bilan LeafVibe","Synthèse des notes locales — aucun diagnostic.");StringBuilder all=new StringBuilder();for(int i=0;i<4;i++){String n=securePreferences().getString("note_"+KEYS[i],"").trim();TextView t=text(NAMES[i]+"\n"+(n.isEmpty()?"Aucune note enregistrée.":n),14,Color.WHITE,false);t.setPadding(dp(12),dp(12),dp(12),dp(12));t.setBackground(bg(COLORS[i],12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(10);root.addView(t,p);if(!n.isEmpty())all.append(NAMES[i]).append(": ").append(n).append("\n\n");}
       Button ask=button("Demander une conclusion à Llama");root.addView(ask);ask.setOnClickListener(v->{if(all.length()==0){Toast.makeText(this,"Ajoute d'abord une note dans au moins une page.",Toast.LENGTH_SHORT).show();return;}askLlama("À partir de ces notes volontairement partagées, prépare une synthèse prudente : besoins exprimés, ressources, points à clarifier, pistes utiles et pistes non prioritaires pour le moment. Cite les incertitudes. N'invente rien, ne diagnostique pas.\n\n"+all);});
       assistant=text("",14,0xFFDCE7EF,false);assistant.setPadding(dp(12),dp(12),dp(12),dp(12));assistant.setBackground(bg(0xFF1B2A3A,12));root.addView(assistant);Button back=button("← Accueil");root.addView(back);back.setOnClickListener(v->showHome());}
     private void showCouncil(){
       base("Conversation commune","Les quatre assistants échangent à tour de rôle avec le même contexte.");
       TextView explain=text("Écris un sujet ou une situation. LeafSoul, LeafPulse, LeafDream et LeafExplore répondront chacun à leur tour. Tu peux conserver l'échange dans l'historique partagé.",14,Color.WHITE,false);root.addView(explain);
       EditText topic=new EditText(this);topic.setTextColor(Color.WHITE);topic.setHintTextColor(0xFF8999A8);topic.setHint("Quel sujet veux-tu leur soumettre ?");topic.setMinLines(3);topic.setGravity(Gravity.TOP);topic.setBackground(bg(0xFF1F3445,12));root.addView(topic,new LinearLayout.LayoutParams(-1,-2));
-      TextView transcript=text(getPreferences(0).getString("council_history",""),14,0xFFDCE7EF,false);transcript.setPadding(dp(12),dp(12),dp(12),dp(12));transcript.setBackground(bg(0xFF1B2A3A,12));root.addView(transcript);
+      TextView transcript=text(securePreferences().getString("council_history",""),14,0xFFDCE7EF,false);transcript.setPadding(dp(12),dp(12),dp(12),dp(12));transcript.setBackground(bg(0xFF1B2A3A,12));root.addView(transcript);
       Button start=button("Lancer une discussion à quatre");root.addView(start);start.setOnClickListener(v->{String subject=topic.getText().toString().trim();if(subject.isEmpty()){Toast.makeText(this,"Écris d'abord un sujet.",Toast.LENGTH_SHORT).show();return;}start.setEnabled(false);transcript.setText("Les quatre Leaf préparent leurs réponses…");runCouncil(subject,transcript,start);});
-      Button clear=button("Effacer l'historique commun");root.addView(clear);clear.setOnClickListener(v->{getPreferences(0).edit().remove("council_history").apply();transcript.setText("Historique effacé.");});
+      Button clear=button("Effacer l'historique commun");root.addView(clear);clear.setOnClickListener(v->{securePreferences().edit().remove("council_history").apply();transcript.setText("Historique effacé.");});
       Button back=button("← Retour à LeafVibe");root.addView(back);back.setOnClickListener(v->showHome());
     }
     private void runCouncil(String subject,TextView output,Button start){
       worker.execute(()->{
-        String history=getPreferences(0).getString("council_history","");
+        String history=securePreferences().getString("council_history","");
         StringBuilder round=new StringBuilder("Sujet : ").append(subject).append("\\n\\n");
         String[] roles={
           "Tu es LeafSoul : concentre-toi sur les émotions exprimées, les besoins et le vécu, sans diagnostic.",
@@ -215,7 +234,7 @@ public class MainActivity extends Activity {
           }
         }
         String complete=history+round.toString()+"\\n——————————\\n";
-        getPreferences(0).edit().putString("council_history",complete).apply();
+        securePreferences().edit().putString("council_history",complete).apply();
         runOnUiThread(()->{output.setText(complete);start.setEnabled(true);});
       });
     }
@@ -247,11 +266,11 @@ public class MainActivity extends Activity {
                 new AlertDialog.Builder(this).setTitle("Confirmer le classement")
                   .setMessage("Destination(s) : "+destinations+"\\n\\nAperçu :\\n"+(value.length()>500?value.substring(0,500)+"…":value)+"\\n\\nCopie dans les notes locales uniquement. Aucun transfert réseau. Confirmer ?")
                   .setNegativeButton("Annuler",null).setPositiveButton("Confirmer",(dialog,which)->{
-                    String log=getPreferences(0).getString("transfer_log","");
-                    android.content.SharedPreferences.Editor edit=getPreferences(0).edit();
+                    String log=securePreferences().getString("transfer_log","");
+                    android.content.SharedPreferences.Editor edit=securePreferences().edit();
                     for(String key:targets){
                       int idx=java.util.Arrays.asList(KEYS).indexOf(key);String marker="[Classé depuis LeafVibe]\\n"+value;
-                      String existing=getPreferences(0).getString("note_"+key,"");
+                      String existing=securePreferences().getString("note_"+key,"");
                       if(!existing.contains(marker))edit.putString("note_"+key,existing+(existing.isEmpty()?"":"\\n\\n")+marker);
                       log+=(log.isEmpty()?"":"\\n")+System.currentTimeMillis()+"|LeafVibe|"+NAMES[idx];
                     }
@@ -280,7 +299,7 @@ public class MainActivity extends Activity {
       }finally{c.disconnect();}
     }
     private String getConfiguredEndpoint() throws IOException {
-      String endpoint=getPreferences(0).getString("llama_url","").trim();
+      String endpoint=securePreferences().getString("llama_url","").trim();
       if(endpoint.isEmpty()) throw new IOException("Aucun serveur Llama configuré. Le moteur Llama natif n'est pas encore intégré dans cette version.");
       android.net.Uri uri=android.net.Uri.parse(endpoint);
       String scheme=uri.getScheme(),host=uri.getHost();
@@ -292,7 +311,7 @@ public class MainActivity extends Activity {
     }
     private HttpURLConnection openLlamaConnection(String endpoint) throws IOException {
       URL url=new URL(endpoint);
-      String mode=getPreferences(0).getString("network_mode","wifi");
+      String mode=securePreferences().getString("network_mode","wifi");
       if("manual".equals(mode)) return (HttpURLConnection)url.openConnection();
       ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
       if(cm==null) throw new IOException("Gestionnaire réseau Android indisponible.");
@@ -310,8 +329,8 @@ public class MainActivity extends Activity {
       RadioButton wifi=new RadioButton(this);wifi.setText("Wi-Fi — privilégier le Wi-Fi");wifi.setId(View.generateViewId());modes.addView(wifi);
       RadioButton mobile=new RadioButton(this);mobile.setText("Données mobiles — autoriser le réseau mobile");mobile.setId(View.generateViewId());modes.addView(mobile);
       RadioButton manual=new RadioButton(this);manual.setText("Adresse personnalisée — serveur local ou distant");manual.setId(View.generateViewId());modes.addView(manual);panel.addView(modes);
-      EditText url=new EditText(this);url.setSingleLine(true);url.setHint("https://serveur.example/v1/chat/completions");url.setText(getPreferences(0).getString("llama_url",""));panel.addView(url);
-      String saved=getPreferences(0).getString("network_mode","wifi");modes.check("mobile".equals(saved)?mobile.getId():"manual".equals(saved)?manual.getId():wifi.getId());
+      EditText url=new EditText(this);url.setSingleLine(true);url.setHint("https://serveur.example/v1/chat/completions");url.setText(securePreferences().getString("llama_url",""));panel.addView(url);
+      String saved=securePreferences().getString("network_mode","wifi");modes.check("mobile".equals(saved)?mobile.getId():"manual".equals(saved)?manual.getId():wifi.getId());
       modes.setOnCheckedChangeListener((g,id)->url.setEnabled(id==manual.getId()));
       url.setEnabled("manual".equals(saved));
       new AlertDialog.Builder(this).setTitle("Connexion IA LeafVibe").setView(panel).setNegativeButton("Annuler",null).setPositiveButton("Enregistrer",(d,w)->{
@@ -323,7 +342,7 @@ public class MainActivity extends Activity {
           boolean localHttp="http".equalsIgnoreCase(scheme)&&host!=null&&(host.equalsIgnoreCase("localhost")||host.equals("127.0.0.1")||host.equals("::1"));
           if(host==null||(!https&&!localHttp)||parsed.getUserInfo()!=null||parsed.getFragment()!=null){Toast.makeText(this,"Adresse refusée : utilise HTTPS, ou HTTP uniquement sur localhost.",Toast.LENGTH_LONG).show();return;}
         }
-        android.content.SharedPreferences.Editor edit=getPreferences(0).edit().putString("network_mode",mode);
+        android.content.SharedPreferences.Editor edit=securePreferences().edit().putString("network_mode",mode);
         if("manual".equals(mode))edit.putString("llama_url",endpoint);
         edit.apply();
         Toast.makeText(this,"Préférence de connexion enregistrée.",Toast.LENGTH_SHORT).show();
