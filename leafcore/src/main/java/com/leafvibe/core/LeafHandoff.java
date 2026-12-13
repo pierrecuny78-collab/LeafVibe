@@ -98,21 +98,17 @@ public final class LeafHandoff {
                         }
                         editor.setText(combined);
                         editor.setSelection(editor.getText().length());
-                        long savedId = LeafJournal.add(activity, "Reçu de " + sourceName, cleanValue, 3);
-                        if (savedId < 0L) {
-                            Toast.makeText(activity, "Le brouillon est prêt, mais l'enregistrement dans le carnet a échoué.", Toast.LENGTH_LONG).show();
-                        } else {
-                            Toast.makeText(activity, "Contenu ajouté au brouillon et enregistré dans le carnet de cette Leaf.", Toast.LENGTH_LONG).show();
-                        }
+                        int savedCount = saveIncomingNotes(activity, intent, sourceName, cleanValue);
+                        Toast.makeText(activity, savedCount > 0
+                            ? savedCount + " note(s) classée(s) et enregistrée(s) dans le carnet de cette Leaf."
+                            : "Le brouillon est prêt, mais aucune note n'a pu être enregistrée.", Toast.LENGTH_LONG).show();
                     } else if (which == 1) {
                         editor.setText(cleanValue);
                         editor.setSelection(editor.getText().length());
-                        long savedId = LeafJournal.add(activity, "Reçu de " + sourceName, cleanValue, 3);
-                        if (savedId < 0L) {
-                            Toast.makeText(activity, "Contenu repris dans le brouillon, mais non enregistré dans le carnet.", Toast.LENGTH_LONG).show();
-                        } else {
-                            Toast.makeText(activity, "Contenu reçu et enregistré dans le carnet de cette Leaf.", Toast.LENGTH_LONG).show();
-                        }
+                        int savedCount = saveIncomingNotes(activity, intent, sourceName, cleanValue);
+                        Toast.makeText(activity, savedCount > 0
+                            ? savedCount + " note(s) classée(s) et enregistrée(s) dans le carnet de cette Leaf."
+                            : "Contenu repris dans le brouillon, mais non enregistré.", Toast.LENGTH_LONG).show();
                     } else if (which == 2) {
                         composeReply(activity, sourceName, cleanValue);
                     } else if (which == 3) {
@@ -120,6 +116,26 @@ public final class LeafHandoff {
                     }
                     intent.setAction(Intent.ACTION_VIEW);
                 }).show();
+    }
+
+    /** Saves each structured LeafVibe field as its own categorized entry in the destination APK. */
+    private static int saveIncomingNotes(Activity activity, Intent intent, String sourceName, String fallback) {
+        String[][] fields = {
+            {"Question", "leaf_question"},
+            {"Réponse", "leaf_answer"},
+            {"Détails / reformulation", "leaf_detail"},
+            {"Exemples concrets", "leaf_examples"}
+        };
+        int saved = 0;
+        for (String[] field : fields) {
+            String value = intent.getStringExtra(field[1]);
+            if (value != null && !value.trim().isEmpty()) {
+                if (LeafJournal.add(activity, field[0] + " • " + sourceName, value.trim(), 3) >= 0L) saved++;
+            }
+        }
+        if (saved == 0 && !fallback.trim().isEmpty()
+                && LeafJournal.add(activity, "Contenu reçu • " + sourceName, fallback, 3) >= 0L) saved++;
+        return saved;
     }
 
     private static void composeReply(Activity activity, String recipient, String receivedText) {
