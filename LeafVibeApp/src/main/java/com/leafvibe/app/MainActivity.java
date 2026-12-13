@@ -111,13 +111,15 @@ public class MainActivity extends Activity {
       else detail="Réponds clairement et précisément. Structure la réponse avec une conclusion et indique ce qui reste incertain.";
       return role+" "+detail+" Réponds en français, avec pédagogie, sans inventer de faits. Si le sujet nécessite des sources récentes ou une expertise médicale/juridique/financière, signale les limites et les vérifications nécessaires.";
     }
-    private void saveTypedNote(int index,String type,String question,String answer,String extra){
+    private void saveTypedNote(int index,String type,String question,String answer,String body,String detail,String examples){
       try{
         JSONArray all=readNotes(index);JSONObject item=new JSONObject();
         item.put("title",type+" • "+new java.text.SimpleDateFormat("dd/MM HH:mm",java.util.Locale.FRANCE).format(new java.util.Date()));
-        item.put("type",type);item.put("question",question);item.put("answer",answer);item.put("body",extra==null||extra.isEmpty()?answer:extra);item.put("updatedAt",System.currentTimeMillis());
+        item.put("type",type);item.put("question",question);item.put("answer",answer);
+        item.put("detail",detail==null?"":detail);item.put("examples",examples==null?"":examples);
+        item.put("body",body==null?"":body);item.put("updatedAt",System.currentTimeMillis());
         all.put(item);securePreferences().edit().putString(notesKey(index),all.toString()).apply();
-        Toast.makeText(this,"Note enregistrée dans "+NAMES[index],Toast.LENGTH_SHORT).show();
+        Toast.makeText(this,"Note « "+type+" » enregistrée dans "+NAMES[index],Toast.LENGTH_SHORT).show();
       }catch(Exception e){Toast.makeText(this,"Impossible d'enregistrer cette note.",Toast.LENGTH_SHORT).show();}
     }
     private void transmitToInstalledLeaf(String content,String type,String question,String answer,String detail,String examples){
@@ -167,12 +169,16 @@ public class MainActivity extends Activity {
       EditText extra=new EditText(this);extra.setTextColor(Color.WHITE);extra.setHintTextColor(0xFF8999A8);extra.setHint("Détails, reformulation ou exemples complémentaires…");extra.setMinLines(3);extra.setGravity(Gravity.TOP);extra.setBackground(bg(0xFF1F3445,12));root.addView(extra);
       Button save=button("Enregistrer dans le carnet de l'APK Leaf");root.addView(save);save.setOnClickListener(v->{
         String q=note.getText().toString().trim(),answer=lastAnswer,type=String.valueOf(noteTypePicker.getSelectedItem()),more=extra.getText().toString().trim();
-        if(q.isEmpty()&&answer.isEmpty()&&more.isEmpty()&&lastExamples.isEmpty()){Toast.makeText(this,"Rien à enregistrer.",Toast.LENGTH_SHORT).show();return;}
-        String payload="Question :\\n"+q+"\\n\\nRéponse :\\n"+answer+"\\n\\nDétails :\\n"+more+"\\n\\nExemples :\\n"+lastExamples;
-        saveTypedNote(index,type,q,answer,payload);
+        String selectedBody;
+        if("Question".equals(type))selectedBody=q;
+        else if("Réponse".equals(type))selectedBody=answer;
+        else if("Détails / reformulation".equals(type))selectedBody=!more.isEmpty()?more:(!lastDetail.isEmpty()?lastDetail:answer);
+        else selectedBody=!lastExamples.isEmpty()?lastExamples:more;
+        if(selectedBody==null||selectedBody.trim().isEmpty()){Toast.makeText(this,"Aucun contenu pour ce type. Pose la question ou demande d'abord la réponse, les détails ou les exemples.",Toast.LENGTH_SHORT).show();return;}
+        saveTypedNote(index,type,q,answer,selectedBody,lastDetail,lastExamples);
       });
       Button edit=button("Modifier le contenu avant enregistrement / partage");root.addView(edit);edit.setOnClickListener(v->{EditText editor=new EditText(this);editor.setMinLines(5);editor.setGravity(Gravity.TOP);editor.setText(lastAnswer.isEmpty()?note.getText().toString():lastAnswer);new AlertDialog.Builder(this).setTitle("Modifier le contenu").setView(editor).setNegativeButton("Annuler",null).setPositiveButton("Garder",(d,w)->{lastAnswer=editor.getText().toString();assistant.setText(lastAnswer);}).show();});
-      Button detail=button("Relancer avec une demande plus détaillée");root.addView(detail);detail.setOnClickListener(v->{String q=note.getText().toString().trim();if(q.isEmpty())return;lastQuestion=q;assistant.setText("Llama approfondit la réponse…");worker.execute(()->{try{String answer=callLlama(promptFor(index,"Comprendre en profondeur")+" Développe davantage la réponse précédente si elle existe : "+lastAnswer,q+"\\n\\nJe souhaite une explication plus détaillée, avec étapes, limites et points à vérifier.");lastAnswer=answer;runOnUiThread(()->assistant.setText(answer));}catch(Exception e){runOnUiThread(()->assistant.setText("Nouvelle demande impossible : "+e.getMessage()));}});});
+      Button detail=button("Relancer avec une demande plus détaillée");root.addView(detail);detail.setOnClickListener(v->{String q=note.getText().toString().trim();if(q.isEmpty())return;lastQuestion=q;assistant.setText("Llama approfondit la réponse…");worker.execute(()->{try{String answer=callLlama(promptFor(index,"Comprendre en profondeur")+" Développe davantage la réponse précédente si elle existe : "+lastAnswer,q+"\\n\\nJe souhaite une explication plus détaillée, avec étapes, limites et points à vérifier.");lastAnswer=answer;lastDetail=answer;runOnUiThread(()->assistant.setText(answer));}catch(Exception e){runOnUiThread(()->assistant.setText("Nouvelle demande impossible : "+e.getMessage()));}});});
       Button examples=button("Demander des exemples de la vie quotidienne");root.addView(examples);examples.setOnClickListener(v->{String q=note.getText().toString().trim();if(q.isEmpty())return;worker.execute(()->{try{String answer=callLlama(promptFor(index,"Obtenir des exemples du quotidien"),q+"\\n\\nDonne des exemples applicables et explique le passage progressif de l'état actuel à l'état souhaité.");lastExamples=answer;lastAnswer=answer;runOnUiThread(()->assistant.setText(answer));}catch(Exception e){runOnUiThread(()->assistant.setText("Demande impossible : "+e.getMessage()));}});});
       Button share=button("Partager le contenu");root.addView(share);share.setOnClickListener(v->{String content="Question :\\n"+note.getText()+"\\n\\nRéponse :\\n"+lastAnswer+"\\n\\nDétails :\\n"+extra.getText();if(content.trim().length()<20){Toast.makeText(this,"Ajoute une question ou une réponse avant de partager.",Toast.LENGTH_SHORT).show();return;}Intent send=new Intent(Intent.ACTION_SEND);send.setType("text/plain");send.putExtra(Intent.EXTRA_TEXT,content);startActivity(Intent.createChooser(send,"Partager avec…"));});
       Button transfer=button("Transférer vers une application Leaf installée");root.addView(transfer);transfer.setOnClickListener(v->transmitToInstalledLeaf("Question :\\n"+note.getText()+"\\n\\nRéponse :\\n"+lastAnswer+"\\n\\nDétails :\\n"+extra.getText()+"\\n\\nExemples :\\n"+lastExamples,String.valueOf(noteTypePicker.getSelectedItem()),note.getText().toString(),lastAnswer,extra.getText().toString(),lastExamples));
@@ -216,7 +222,7 @@ public class MainActivity extends Activity {
       new AlertDialog.Builder(this).setTitle(existing==null?"Nouvelle note": "Modifier la note").setView(form).setNegativeButton("Annuler",null).setPositiveButton("Enregistrer",(d,w)->{
         String t=title.getText().toString().trim(),b=body.getText().toString().trim();if(t.isEmpty()&&b.isEmpty()){Toast.makeText(this,"Note vide : rien à enregistrer.",Toast.LENGTH_SHORT).show();return;}
         if(t.isEmpty())t="Note du "+new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm",java.util.Locale.FRANCE).format(new java.util.Date());
-        JSONArray notes=readNotes(index),updated=new JSONArray();JSONObject saved=new JSONObject();try{saved.put("title",t);saved.put("body",b);saved.put("updatedAt",System.currentTimeMillis());}catch(Exception ignored){}
+        JSONArray notes=readNotes(index),updated=new JSONArray();JSONObject saved=new JSONObject();try{saved=existing==null?new JSONObject():new JSONObject(existing.toString());saved.put("title",t);saved.put("body",b);saved.put("updatedAt",System.currentTimeMillis());}catch(Exception ignored){}
         for(int n=0;n<notes.length();n++){if(n==position)updated.put(saved);else updated.put(notes.opt(n));}
         if(position<0)updated.put(saved);
         securePreferences().edit().putString(notesKey(index),updated.toString()).apply();showNotebook(index);
