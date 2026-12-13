@@ -348,19 +348,18 @@ public class MainActivity extends Activity {
       RadioButton manual=new RadioButton(this);manual.setText("Adresse personnalisée — serveur local ou distant");manual.setId(View.generateViewId());modes.addView(manual);panel.addView(modes);
       EditText url=new EditText(this);url.setSingleLine(true);url.setHint("https://serveur.example/v1/chat/completions");url.setText(securePreferences().getString("llama_url",""));panel.addView(url);
       String saved=securePreferences().getString("network_mode","wifi");modes.check("mobile".equals(saved)?mobile.getId():"manual".equals(saved)?manual.getId():wifi.getId());
-      modes.setOnCheckedChangeListener((g,id)->url.setEnabled(id==manual.getId()));
-      url.setEnabled("manual".equals(saved));
+      url.setEnabled(true);
       new AlertDialog.Builder(this).setTitle("Connexion IA LeafVibe").setView(panel).setNegativeButton("Annuler",null).setPositiveButton("Enregistrer",(d,w)->{
         int selected=modes.getCheckedRadioButtonId();String mode=selected==mobile.getId()?"mobile":selected==manual.getId()?"manual":"wifi";
         String endpoint=url.getText().toString().trim();
-        if("manual".equals(mode)){
+        if(true){
           android.net.Uri parsed=android.net.Uri.parse(endpoint);String scheme=parsed.getScheme(),host=parsed.getHost();
           boolean https="https".equalsIgnoreCase(scheme);
           boolean localHttp="http".equalsIgnoreCase(scheme)&&host!=null&&(host.equalsIgnoreCase("localhost")||host.equals("127.0.0.1")||host.equals("::1"));
           if(host==null||(!https&&!localHttp)||parsed.getUserInfo()!=null||parsed.getFragment()!=null){Toast.makeText(this,"Adresse refusée : utilise HTTPS, ou HTTP uniquement sur localhost.",Toast.LENGTH_LONG).show();return;}
         }
         android.content.SharedPreferences.Editor edit=securePreferences().edit().putString("network_mode",mode);
-        if("manual".equals(mode))edit.putString("llama_url",endpoint);
+        edit.putString("llama_url",endpoint);
         edit.apply();
         Toast.makeText(this,"Préférence de connexion enregistrée.",Toast.LENGTH_SHORT).show();
       }).show();
