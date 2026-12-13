@@ -304,6 +304,17 @@ public class MainActivity extends Activity {
     }
     private void runCouncilRequest(String userText,String mode,boolean followUp,EditText question,TextView status,TextView transcript,Button start,String[] lastPrompt,String[] lastAnswer,String[] lastComplete){
       if(userText==null||userText.trim().isEmpty())return;
+      try {
+        android.net.Uri endpointUri=android.net.Uri.parse(getConfiguredEndpoint());
+        if(isLoopbackHost(endpointUri.getHost()) && checkSelfPermission("com.termux.permission.RUN_COMMAND")!=android.content.pm.PackageManager.PERMISSION_GRANTED) {
+          status.setText("Autorisation Android nécessaire : accepte « Exécuter des commandes dans Termux », puis appuie de nouveau sur Envoyer.");
+          requestPermissions(new String[]{"com.termux.permission.RUN_COMMAND"},7401);
+          return;
+        }
+      } catch(Exception configError) {
+        status.setText("Configuration de Lama invalide : "+configError.getMessage());
+        return;
+      }
       start.setEnabled(false);status.setText("Connexion au moteur et génération de la réponse…");transcript.setText("Lama réfléchit à ta demande. La réponse apparaîtra ici.");
       worker.execute(()->{
         try{
@@ -476,9 +487,15 @@ public class MainActivity extends Activity {
     }
     private String getConfiguredEndpoint() throws IOException {
       String endpoint=securePreferences().getString("llama_url","").trim();
-      if(endpoint.isEmpty()) endpoint="http://127.0.0.1:8080/v1/chat/completions";
+      if(endpoint.isEmpty()) endpoint="http://127.0.0.1:8080";
       if(!isAllowedLlamaEndpoint(endpoint))
         throw new IOException("Adresse refusée. Utilise HTTPS, localhost, ou une adresse IP privée du réseau local (192.168.x.x, 10.x.x.x ou 172.16 à 172.31.x.x).");
+      android.net.Uri parsed=android.net.Uri.parse(endpoint);
+      String path=parsed.getEncodedPath();
+      if(path==null||path.isEmpty()||"/".equals(path)||"/health".equals(path)||"/v1".equals(path))
+        endpoint=parsed.buildUpon().encodedPath("/v1/chat/completions").build().toString();
+      else if(path.endsWith("/"))
+        endpoint=parsed.buildUpon().encodedPath(path.substring(0,path.length()-1)).build().toString();
       return endpoint;
     }
     private HttpURLConnection openLlamaConnection(String endpoint) throws IOException {
@@ -503,7 +520,7 @@ public class MainActivity extends Activity {
     }
     private void configureLlama(){
       LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setPadding(dp(8),dp(4),dp(8),dp(4));
-      TextView info=text("Choisis le réseau à utiliser pour joindre Lama. Sur ce téléphone avec Termux, garde http://127.0.0.1:8080/v1/chat/completions (la boucle locale ne passe pas par le Wi-Fi). Pour un serveur sur PC, choisis Wi-Fi et saisis son IP privée, par exemple http://192.168.1.20:8080/v1/chat/completions. HTTP distant est limité aux IP privées du réseau local ; n'expose jamais le serveur sur Internet. Le moteur natif intégré n'est pas encore inclus : un serveur llama.cpp doit être démarré.",13,0xFF334455,false);panel.addView(info);
+      TextView info=text("Pour Termux sur ce téléphone, saisis simplement http://127.0.0.1:8080. LeafVibe ajoute automatiquement /v1/chat/completions. Autorise aussi « Exécuter des commandes dans Termux » dans les autorisations Android de LeafVibe et active allow-external-apps=true dans ~/.termux/termux.properties. Pour un serveur sur PC, saisis son IP privée et le port 8080. N'expose jamais le serveur sur Internet.",13,0xFF334455,false);panel.addView(info);
       RadioGroup modes=new RadioGroup(this);modes.setOrientation(RadioGroup.VERTICAL);
       RadioButton wifi=new RadioButton(this);wifi.setText("Wi-Fi — privilégier le Wi-Fi");wifi.setId(View.generateViewId());modes.addView(wifi);
       RadioButton mobile=new RadioButton(this);mobile.setText("Données mobiles — autoriser le réseau mobile");mobile.setId(View.generateViewId());modes.addView(mobile);
@@ -523,5 +540,12 @@ public class MainActivity extends Activity {
       }).show();
     }
     private void askLlama(String prompt){if(assistant!=null)assistant.setText("Llama : connexion en cours…");worker.execute(()->{String result;HttpURLConnection c=null;try{String endpoint=getConfiguredEndpoint();JSONObject body=new JSONObject();body.put("model","local");JSONArray messages=new JSONArray();messages.put(new JSONObject().put("role","system").put("content","Tu es l'assistant local de LeafVibe. Réponds en français, avec prudence et bienveillance. Ne pose jamais de diagnostic médical. Sépare faits, hypothèses et suggestions."));messages.put(new JSONObject().put("role","user").put("content",prompt));body.put("messages",messages);body.put("temperature",0.4);c=openLlamaConnection(endpoint);c.setRequestMethod("POST");c.setConnectTimeout(5000);c.setReadTimeout(60000);c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");try(OutputStream out=c.getOutputStream()){out.write(body.toString().getBytes(StandardCharsets.UTF_8));}int code=c.getResponseCode();InputStream in=code<400?c.getInputStream():c.getErrorStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1)bytes.write(buf,0,n);JSONObject response=new JSONObject(new String(bytes.toByteArray(),StandardCharsets.UTF_8));result=code>=400?"Erreur serveur "+code+": "+response.optString("error",response.toString()):response.getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content","Réponse vide.");}catch(Exception e){result="Llama n'est pas joignable. Vérifie que le serveur llama.cpp est démarré, que l'adresse est correcte et que le téléphone peut y accéder. Détail : "+e.getMessage();}finally{if(c!=null)c.disconnect();}final String answer=result;runOnUiThread(()->{if(assistant!=null)assistant.setText(answer);else new AlertDialog.Builder(this).setTitle("Réponse Llama").setMessage(answer).setPositiveButton("OK",null).show();});});}
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
+      super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+      if(requestCode==7401){
+        boolean granted=grantResults.length>0&&grantResults[0]==android.content.pm.PackageManager.PERMISSION_GRANTED;
+        Toast.makeText(this,granted?"Autorisation Termux accordée. Appuie de nouveau sur Envoyer.":"Autorisation Termux non accordée. Vérifie les autorisations Android de LeafVibe.",Toast.LENGTH_LONG).show();
+      }
+    }
     @Override protected void onDestroy(){super.onDestroy();worker.shutdownNow();}
 }
