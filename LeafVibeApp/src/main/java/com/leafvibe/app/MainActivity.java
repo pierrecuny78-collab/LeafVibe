@@ -89,7 +89,8 @@ public class MainActivity extends Activity {
       for(int i=0;i<4;i++){final int index=i;LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(dp(14),dp(12),dp(14),dp(12));card.setBackground(bg(COLORS[i],18));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(10);root.addView(card,cp);ImageView icon=new ImageView(this);icon.setImageResource(ICONS[i]);card.addView(icon,new LinearLayout.LayoutParams(dp(54),dp(54)));LinearLayout labels=new LinearLayout(this);labels.setOrientation(1);labels.setPadding(dp(12),0,0,0);labels.addView(text(NAMES[i],20,Color.WHITE,true));labels.addView(text(SUBS[i],12,0xFFE0E7EE,false));card.addView(labels,new LinearLayout.LayoutParams(0,-2,1));Button open=button("Ouvrir");card.addView(open);open.setOnClickListener(v->showPage(index));card.setOnClickListener(v->showPage(index));}
       Button summary=button("Faire le bilan des quatre espaces");root.addView(summary);summary.setOnClickListener(v->showSummary());
       Button council=button("Conversation commune : les quatre Leaf se répondent");root.addView(council);council.setOnClickListener(v->showCouncil());
-      Button llama=button("Configurer / tester Llama local");root.addView(llama);llama.setOnClickListener(v->configureLlama());
+      Button llama=button("Configurer Llama / choisir le réseau");root.addView(llama);llama.setOnClickListener(v->configureLlama());
+      Button testLlama=button("Tester la connexion à Lama");root.addView(testLlama);testLlama.setOnClickListener(v->testLlamaConnection());
       Button classify=button("Classer automatiquement un contenu dans les Leaf");root.addView(classify);classify.setOnClickListener(v->showClassifier());
       TextView privacy=text("Notes conservées localement sur ce téléphone. Aucun transfert sans action de ta part.",12,0xFF9EADBA,false);privacy.setPadding(0,dp(16),0,0);root.addView(privacy);
     }
@@ -330,6 +331,25 @@ public class MainActivity extends Activity {
       });
       Button back=button("← Retour à LeafVibe");root.addView(back);back.setOnClickListener(v->showHome());
     }
+    /** Explicit connection check only: GET /health does not start a chat or generate a reply. */
+    private void testLlamaConnection(){
+      worker.execute(()->{
+        String message;
+        HttpURLConnection connection=null;
+        try{
+          String endpoint=getConfiguredEndpoint();
+          android.net.Uri healthUri=android.net.Uri.parse(endpoint).buildUpon().encodedPath("/health").clearQuery().fragment(null).build();
+          connection=openLlamaConnection(healthUri.toString());
+          connection.setRequestMethod("GET");connection.setConnectTimeout(5000);connection.setReadTimeout(8000);
+          int code=connection.getResponseCode();
+          if(code>=200&&code<300)message="Connexion réussie : le serveur Lama répond sur le réseau choisi. Tu peux maintenant ouvrir une page et démarrer une discussion.";
+          else message="Le serveur répond, mais son état n'est pas prêt (HTTP "+code+"). Vérifie llama.cpp.";
+        }catch(Exception e){message="Connexion impossible : "+e.getMessage();}
+        finally{if(connection!=null)connection.disconnect();}
+        final String result=message;
+        runOnUiThread(()->new AlertDialog.Builder(this).setTitle("Test de connexion Lama").setMessage(result).setPositiveButton("OK",null).show());
+      });
+    }
     private String callLlama(String system,String prompt)throws Exception{
       String endpoint=getConfiguredEndpoint();
       HttpURLConnection c=openLlamaConnection(endpoint);
@@ -397,7 +417,7 @@ public class MainActivity extends Activity {
     }
     private void configureLlama(){
       LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setPadding(dp(8),dp(4),dp(8),dp(4));
-      TextView info=text("Choisis le transport Android à utiliser pour joindre un serveur Llama compatible. Wi-Fi et données mobiles utilisent le réseau correspondant déjà activé sur le téléphone. Le moteur Llama natif n’est pas encore inclus dans cette version : un serveur doit répondre à l’adresse configurée.",13,0xFF334455,false);panel.addView(info);
+      TextView info=text("Choisis le réseau à utiliser pour joindre Lama. Sur ce téléphone avec Termux, garde http://127.0.0.1:8080/v1/chat/completions (la boucle locale ne passe pas par le Wi-Fi). Pour un serveur sur PC, choisis Wi-Fi et saisis son IP privée, par exemple http://192.168.1.20:8080/v1/chat/completions. HTTP distant est limité aux IP privées du réseau local ; n'expose jamais le serveur sur Internet. Le moteur natif intégré n'est pas encore inclus : un serveur llama.cpp doit être démarré.",13,0xFF334455,false);panel.addView(info);
       RadioGroup modes=new RadioGroup(this);modes.setOrientation(RadioGroup.VERTICAL);
       RadioButton wifi=new RadioButton(this);wifi.setText("Wi-Fi — privilégier le Wi-Fi");wifi.setId(View.generateViewId());modes.addView(wifi);
       RadioButton mobile=new RadioButton(this);mobile.setText("Données mobiles — autoriser le réseau mobile");mobile.setId(View.generateViewId());modes.addView(mobile);
