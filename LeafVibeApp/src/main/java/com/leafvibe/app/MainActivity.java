@@ -150,13 +150,19 @@ public class MainActivity extends Activity {
       promptPicker=new Spinner(this);promptPicker.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,presets));root.addView(promptPicker);
       root.addView(text("2. Ta question",16,Color.WHITE,true));
       note=new EditText(this);note.setTextColor(Color.WHITE);note.setHintTextColor(0xFF8999A8);note.setHint(prompts[index]);note.setGravity(Gravity.TOP|Gravity.START);note.setMinLines(4);note.setPadding(dp(12),dp(12),dp(12),dp(12));note.setBackground(bg(0xFF1F3445,12));note.setText(securePreferences().getString("note_"+KEYS[index],""));root.addView(note,new LinearLayout.LayoutParams(-1,-2));
-      Button ask=button("Poser ma question à Llama");root.addView(ask);ask.setOnClickListener(v->{
+      LinearLayout discussionActions=new LinearLayout(this);discussionActions.setOrientation(0);discussionActions.setGravity(Gravity.CENTER_VERTICAL);root.addView(discussionActions,new LinearLayout.LayoutParams(-1,-2));
+      Button ask=button("Démarrer la discussion");discussionActions.addView(ask,new LinearLayout.LayoutParams(0,-2,1));
+      Button reset=button("Reset");LinearLayout.LayoutParams resetParams=new LinearLayout.LayoutParams(-2,-2);resetParams.leftMargin=dp(8);discussionActions.addView(reset,resetParams);
+      assistant=text("La discussion est en pause. Rien n'est envoyé à Lama avant « Démarrer la discussion ». ",14,0xFFDCE7EF,false);
+      reset.setOnClickListener(v->{lastQuestion="";lastAnswer="";lastDetail="";lastExamples="";note.setText("");assistant.setText("Discussion réinitialisée. Lama ne sera sollicité qu'au prochain démarrage.");});
+      ask.setOnClickListener(v->{
         String question=note.getText().toString().trim();if(question.isEmpty()){note.setError("Écris ta question.");return;}
         lastQuestion=question;lastAnswer="";assistant.setText("Llama prépare une réponse…");String mode=String.valueOf(promptPicker.getSelectedItem());
-        worker.execute(()->{try{String answer=callLlama(promptFor(index,mode),question);lastAnswer=answer;runOnUiThread(()->assistant.setText(answer));}
-          catch(Exception e){runOnUiThread(()->assistant.setText("Llama est indisponible : "+e.getMessage()+"\\nVérifie le moteur local et sa configuration."));}});
+        ask.setEnabled(false);
+        worker.execute(()->{try{String answer=callLlama(promptFor(index,mode),question);lastAnswer=answer;runOnUiThread(()->{assistant.setText(answer);ask.setEnabled(true);});}
+          catch(Exception e){runOnUiThread(()->{assistant.setText("Llama est indisponible : "+e.getMessage()+"\\nVérifie le moteur local et sa configuration.");ask.setEnabled(true);});}});
       });
-      assistant=text("",14,0xFFDCE7EF,false);assistant.setPadding(dp(12),dp(12),dp(12),dp(12));assistant.setBackground(bg(0xFF1B2A3A,12));root.addView(assistant);
+      root.addView(assistant);assistant.setPadding(dp(12),dp(12),dp(12),dp(12));assistant.setBackground(bg(0xFF1B2A3A,12));root.addView(assistant);
       root.addView(text("3. Enregistrer le type de note",16,Color.WHITE,true));
       noteTypePicker=new Spinner(this);noteTypePicker.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,NOTE_TYPES));root.addView(noteTypePicker);
       EditText extra=new EditText(this);extra.setTextColor(Color.WHITE);extra.setHintTextColor(0xFF8999A8);extra.setHint("Détails, reformulation ou exemples complémentaires…");extra.setMinLines(3);extra.setGravity(Gravity.TOP);extra.setBackground(bg(0xFF1F3445,12));root.addView(extra);
