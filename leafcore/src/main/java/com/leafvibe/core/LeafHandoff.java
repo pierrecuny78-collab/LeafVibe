@@ -208,7 +208,7 @@ public final class LeafHandoff {
     }
 
     private static JSONArray history(Activity activity) {
-        String raw = activity.getSharedPreferences(HISTORY, Activity.MODE_PRIVATE).getString("messages", "[]");
+        String raw = LeafSecurePreferences.open(activity, HISTORY).getString("messages", "[]");
         try { return new JSONArray(raw); }
         catch (JSONException ignored) { return new JSONArray(); }
     }
