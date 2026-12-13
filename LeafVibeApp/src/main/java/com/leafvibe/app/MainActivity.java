@@ -145,9 +145,8 @@ public class MainActivity extends Activity {
     private void showPage(int index){
       current=index;base(NAMES[index],SUBS[index]);
       LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);ImageView icon=new ImageView(this);icon.setImageResource(ICONS[index]);top.addView(icon,new LinearLayout.LayoutParams(dp(52),dp(52)));root.addView(top);
-      root.addView(text("1. Choisir un guide de réponse",17,Color.WHITE,true));
       String[] presets={"Réponse claire et précise","Comprendre en profondeur","Reformuler simplement","Obtenir des exemples du quotidien","Construire un plan d'action"};
-      promptPicker=new Spinner(this);promptPicker.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,presets));root.addView(promptPicker);
+      promptPicker=new Spinner(this);promptPicker.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,presets));
       root.addView(text("2. Ta question",16,Color.WHITE,true));
       note=new EditText(this);note.setTextColor(Color.WHITE);note.setHintTextColor(0xFF8999A8);note.setHint(prompts[index]);note.setGravity(Gravity.TOP|Gravity.START);note.setMinLines(4);note.setPadding(dp(12),dp(12),dp(12),dp(12));note.setBackground(bg(0xFF1F3445,12));note.setText(securePreferences().getString("note_"+KEYS[index],""));root.addView(note,new LinearLayout.LayoutParams(-1,-2));
       LinearLayout discussionActions=new LinearLayout(this);discussionActions.setOrientation(0);discussionActions.setGravity(Gravity.CENTER_VERTICAL);root.addView(discussionActions,new LinearLayout.LayoutParams(-1,-2));
@@ -178,6 +177,8 @@ public class MainActivity extends Activity {
       Button share=button("Partager le contenu");root.addView(share);share.setOnClickListener(v->{String content="Question :\\n"+note.getText()+"\\n\\nRéponse :\\n"+lastAnswer+"\\n\\nDétails :\\n"+extra.getText();if(content.trim().length()<20){Toast.makeText(this,"Ajoute une question ou une réponse avant de partager.",Toast.LENGTH_SHORT).show();return;}Intent send=new Intent(Intent.ACTION_SEND);send.setType("text/plain");send.putExtra(Intent.EXTRA_TEXT,content);startActivity(Intent.createChooser(send,"Partager avec…"));});
       Button transfer=button("Transférer vers une application Leaf installée");root.addView(transfer);transfer.setOnClickListener(v->transmitToInstalledLeaf("Question :\\n"+note.getText()+"\\n\\nRéponse :\\n"+lastAnswer+"\\n\\nDétails :\\n"+extra.getText()+"\\n\\nExemples :\\n"+lastExamples,String.valueOf(noteTypePicker.getSelectedItem()),note.getText().toString(),lastAnswer,extra.getText().toString(),lastExamples));
       Button notebook=button("Carnet de notes — retrouver, modifier et supprimer");root.addView(notebook);notebook.setOnClickListener(v->showNotebook(index));
+      root.addView(text("Guide de réponse — choisir le prompt avant de démarrer",16,Color.WHITE,true));
+      root.addView(promptPicker);
       Button back=button("← Retour à LeafVibe");root.addView(back);back.setOnClickListener(v->showHome());
     }
     private String notesKey(int index){return "notes_"+KEYS[index];}
