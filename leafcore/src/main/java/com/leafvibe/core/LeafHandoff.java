@@ -26,6 +26,7 @@ public final class LeafHandoff {
         if (value.length() > MAX_CHARS) value = value.substring(0, MAX_CHARS);
         final String shareValue = value;
         String[][] targets = {
+            {"LeafVibe", "com.leafvibe.app"},
             {"LeafSoul", "com.leafvibe.soul"},
             {"LeafPulse", "com.leafvibe.pulse"},
             {"LeafDream", "com.leafvibe.dream"},
