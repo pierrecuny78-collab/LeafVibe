@@ -230,6 +230,7 @@ public final class LeafHandoff {
     }
 
     private static String appName(String packageName) {
+        if ("com.leafvibe.app".equals(packageName)) return "LeafVibe";
         if ("com.leafvibe.soul".equals(packageName)) return "LeafSoul";
         if ("com.leafvibe.pulse".equals(packageName)) return "LeafPulse";
         if ("com.leafvibe.dream".equals(packageName)) return "LeafDream";
