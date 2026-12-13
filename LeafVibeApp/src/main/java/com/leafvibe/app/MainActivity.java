@@ -51,23 +51,80 @@ public class MainActivity extends Activity {
       Button classify=button("Classer automatiquement un contenu dans les Leaf");root.addView(classify);classify.setOnClickListener(v->showClassifier());
       TextView privacy=text("Notes conservées localement sur ce téléphone. Aucun transfert sans action de ta part.",12,0xFF9EADBA,false);privacy.setPadding(0,dp(16),0,0);root.addView(privacy);
     }
+    private String lastQuestion="", lastAnswer="", lastDetail="", lastExamples="";
+    private Spinner promptPicker, noteTypePicker;
+    private static final String[] NOTE_TYPES={"Question","Réponse","Détails / reformulation","Exemples concrets"};
+    private String promptFor(int index,String mode){
+      String role=new String[]{
+        "Tu es LeafSoul. Aide à clarifier émotions, besoins et vécu sans diagnostic.",
+        "Tu es LeafPulse. Aide à comprendre énergie, rythme, habitudes et actions quotidiennes réalistes.",
+        "Tu es LeafDream. Aide à développer idées, créativité, envies et projets.",
+        "Tu es LeafExplore. Aide à apprendre, découvrir, comparer et explorer des sujets."
+      }[index];
+      String detail;
+      if("Comprendre en profondeur".equals(mode)) detail="Analyse étape par étape. Distingue faits, hypothèses et inconnues. Explique les causes possibles, les limites et les points à vérifier.";
+      else if("Obtenir des exemples du quotidien".equals(mode)) detail="Donne au moins trois exemples concrets de la vie quotidienne et explique comment passer progressivement de la situation actuelle à la situation souhaitée.";
+      else if("Reformuler simplement".equals(mode)) detail="Reformule avec des mots simples, puis donne une version précise et structurée. Explique chaque terme important.";
+      else if("Construire un plan d'action".equals(mode)) detail="Propose un plan progressif, réaliste et détaillé avec petites étapes, obstacles possibles et critères pour constater les progrès.";
+      else detail="Réponds clairement et précisément. Structure la réponse avec une conclusion et indique ce qui reste incertain.";
+      return role+" "+detail+" Réponds en français, avec pédagogie, sans inventer de faits. Si le sujet nécessite des sources récentes ou une expertise médicale/juridique/financière, signale les limites et les vérifications nécessaires.";
+    }
+    private void saveTypedNote(int index,String type,String question,String answer,String extra){
+      try{
+        JSONArray all=readNotes(index);JSONObject item=new JSONObject();
+        item.put("title",type+" • "+new java.text.SimpleDateFormat("dd/MM HH:mm",java.util.Locale.FRANCE).format(new java.util.Date()));
+        item.put("type",type);item.put("question",question);item.put("answer",answer);item.put("body",extra==null||extra.isEmpty()?answer:extra);item.put("updatedAt",System.currentTimeMillis());
+        all.put(item);getPreferences(0).edit().putString(notesKey(index),all.toString()).apply();
+        Toast.makeText(this,"Note enregistrée dans "+NAMES[index],Toast.LENGTH_SHORT).show();
+      }catch(Exception e){Toast.makeText(this,"Impossible d'enregistrer cette note.",Toast.LENGTH_SHORT).show();}
+    }
+    private void transmitToInstalledLeaf(String content){
+      String[][] targets={{"LeafSoul","com.leafvibe.soul"},{"LeafPulse","com.leafvibe.pulse"},{"LeafDream","com.leafvibe.dream"},{"LeafExplore","com.leafvibe.explore"}};
+      java.util.ArrayList<String> labels=new java.util.ArrayList<>();java.util.ArrayList<String> packages=new java.util.ArrayList<>();
+      for(String[] target:targets){try{getPackageManager().getApplicationInfo(target[1],0);labels.add(target[0]);packages.add(target[1]);}catch(Exception ignored){}}
+      if(labels.isEmpty()){Toast.makeText(this,"Aucune autre application Leaf compatible n'est installée.",Toast.LENGTH_LONG).show();return;}
+      new AlertDialog.Builder(this).setTitle("Transférer vers une application installée")
+        .setItems(labels.toArray(new String[0]),(d,which)->{
+          String pkg=packages.get(which),name=labels.get(which);
+          new AlertDialog.Builder(this).setTitle("Confirmer le transfert")
+            .setMessage("Destination : "+name+"\\nLe contenu sera transmis à cette application sur cet appareil. Vérifie qu'il ne contient pas d'information que tu ne souhaites pas partager.")
+            .setNegativeButton("Annuler",null).setPositiveButton("Transférer",(dialog,w)->{
+              Intent send=new Intent(Intent.ACTION_SEND);send.setType("text/plain");send.setPackage(pkg);
+              send.putExtra(Intent.EXTRA_SUBJECT,"LeafVibe • contenu à classer");
+              send.putExtra(Intent.EXTRA_TEXT,content);
+              try{startActivity(send);}catch(Exception e){Toast.makeText(this,"Transfert impossible : vérifie que "+name+" est installée et à jour.",Toast.LENGTH_LONG).show();}
+            }).show();
+        }).show();
+    }
     private void showPage(int index){
       current=index;base(NAMES[index],SUBS[index]);
       LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);ImageView icon=new ImageView(this);icon.setImageResource(ICONS[index]);top.addView(icon,new LinearLayout.LayoutParams(dp(52),dp(52)));root.addView(top);
-      TextView guide=text("Actions principales pour faire le point",18,Color.WHITE,true);guide.setPadding(0,dp(16),0,dp(8));root.addView(guide);
-      String[] quick;
-      if(index==0)quick=new String[]{"Identifier mon émotion","Repérer mes besoins","Comprendre une situation","Trouver une petite aide"};
-      else if(index==1)quick=new String[]{"Faire le point sur mon énergie","Repérer ce qui me ressource","Choisir une petite action","Préparer une pause"};
-      else if(index==2)quick=new String[]{"Déposer une idée","Clarifier un projet","Imaginer une possibilité","Définir un premier pas"};
-      else quick=new String[]{"Choisir une découverte","Explorer un centre d'intérêt","Repérer une aptitude","Préparer une expérience"};
-      for(String q:quick){Button b=button(q);root.addView(b);b.setOnClickListener(v->{note.append((note.length()>0?"\n\n":"")+q+"\n");note.requestFocus();});}
-      Button notebook=button("Carnet de notes — créer, retrouver et modifier");root.addView(notebook);notebook.setOnClickListener(v->showNotebook(index));
-      TextView label=text("Ma note — écris ou dicte avec le clavier vocal",16,Color.WHITE,true);label.setPadding(0,dp(18),0,dp(8));root.addView(label);
+      root.addView(text("1. Choisir un guide de réponse",17,Color.WHITE,true));
+      String[] presets={"Réponse claire et précise","Comprendre en profondeur","Reformuler simplement","Obtenir des exemples du quotidien","Construire un plan d'action"};
+      promptPicker=new Spinner(this);promptPicker.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,presets));root.addView(promptPicker);
+      root.addView(text("2. Ta question",16,Color.WHITE,true));
       note=new EditText(this);note.setTextColor(Color.WHITE);note.setHintTextColor(0xFF8999A8);note.setHint(prompts[index]);note.setGravity(Gravity.TOP|Gravity.START);note.setMinLines(4);note.setPadding(dp(12),dp(12),dp(12),dp(12));note.setBackground(bg(0xFF1F3445,12));note.setText(getPreferences(0).getString("note_"+KEYS[index],""));root.addView(note,new LinearLayout.LayoutParams(-1,-2));
-      Button save=button("Enregistrer ma note");root.addView(save);save.setOnClickListener(v->{getPreferences(0).edit().putString("note_"+KEYS[index],note.getText().toString()).apply();Toast.makeText(this,"Note enregistrée sur cet appareil",Toast.LENGTH_SHORT).show();});
-      Button ask=button("Demander à Llama d'analyser cette note");root.addView(ask);ask.setOnClickListener(v->{getPreferences(0).edit().putString("note_"+KEYS[index],note.getText().toString()).apply();askLlama("Analyse cette note dans le contexte de "+NAMES[index]+". Distingue faits, ressentis, hypothèses et questions ouvertes. Ne pose aucun diagnostic. Propose des pistes facultatives.\n\n"+note.getText());});
-      Button go=button("Transmettre cette note à un autre espace");root.addView(go);go.setOnClickListener(v->shareNote(index,note.getText().toString()));
+      Button ask=button("Poser ma question à Llama");root.addView(ask);ask.setOnClickListener(v->{
+        String question=note.getText().toString().trim();if(question.isEmpty()){note.setError("Écris ta question.");return;}
+        lastQuestion=question;lastAnswer="";assistant.setText("Llama prépare une réponse…");String mode=String.valueOf(promptPicker.getSelectedItem());
+        worker.execute(()->{try{String answer=callLlama(promptFor(index,mode),question);lastAnswer=answer;runOnUiThread(()->assistant.setText(answer));}
+          catch(Exception e){runOnUiThread(()->assistant.setText("Llama est indisponible : "+e.getMessage()+"\\nVérifie le moteur local et sa configuration."));}});
+      });
       assistant=text("",14,0xFFDCE7EF,false);assistant.setPadding(dp(12),dp(12),dp(12),dp(12));assistant.setBackground(bg(0xFF1B2A3A,12));root.addView(assistant);
+      root.addView(text("3. Enregistrer le type de note",16,Color.WHITE,true));
+      noteTypePicker=new Spinner(this);noteTypePicker.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,NOTE_TYPES));root.addView(noteTypePicker);
+      EditText extra=new EditText(this);extra.setTextColor(Color.WHITE);extra.setHintTextColor(0xFF8999A8);extra.setHint("Détails, reformulation ou exemples complémentaires…");extra.setMinLines(3);extra.setGravity(Gravity.TOP);extra.setBackground(bg(0xFF1F3445,12));root.addView(extra);
+      Button save=button("Enregistrer dans le carnet de "+NAMES[index]);root.addView(save);save.setOnClickListener(v->{
+        String q=note.getText().toString().trim(),answer=lastAnswer,type=String.valueOf(noteTypePicker.getSelectedItem()),more=extra.getText().toString().trim();
+        if(q.isEmpty()&&answer.isEmpty()&&more.isEmpty()){Toast.makeText(this,"Rien à enregistrer.",Toast.LENGTH_SHORT).show();return;}
+        saveTypedNote(index,type,q,answer,more);
+      });
+      Button edit=button("Modifier le contenu avant enregistrement / partage");root.addView(edit);edit.setOnClickListener(v->{EditText editor=new EditText(this);editor.setMinLines(5);editor.setGravity(Gravity.TOP);editor.setText(lastAnswer.isEmpty()?note.getText().toString():lastAnswer);new AlertDialog.Builder(this).setTitle("Modifier le contenu").setView(editor).setNegativeButton("Annuler",null).setPositiveButton("Garder",(d,w)->{lastAnswer=editor.getText().toString();assistant.setText(lastAnswer);}).show();});
+      Button detail=button("Relancer avec une demande plus détaillée");root.addView(detail);detail.setOnClickListener(v->{String q=note.getText().toString().trim();if(q.isEmpty())return;lastQuestion=q;assistant.setText("Llama approfondit la réponse…");worker.execute(()->{try{String answer=callLlama(promptFor(index,"Comprendre en profondeur")+" Développe davantage la réponse précédente si elle existe : "+lastAnswer,q+"\\n\\nJe souhaite une explication plus détaillée, avec étapes, limites et points à vérifier.");lastAnswer=answer;runOnUiThread(()->assistant.setText(answer));}catch(Exception e){runOnUiThread(()->assistant.setText("Nouvelle demande impossible : "+e.getMessage()));}});});
+      Button examples=button("Demander des exemples de la vie quotidienne");root.addView(examples);examples.setOnClickListener(v->{String q=note.getText().toString().trim();if(q.isEmpty())return;worker.execute(()->{try{String answer=callLlama(promptFor(index,"Obtenir des exemples du quotidien"),q+"\\n\\nDonne des exemples applicables et explique le passage progressif de l'état actuel à l'état souhaité.");lastExamples=answer;lastAnswer=answer;runOnUiThread(()->assistant.setText(answer));}catch(Exception e){runOnUiThread(()->assistant.setText("Demande impossible : "+e.getMessage()));}});});
+      Button share=button("Partager le contenu");root.addView(share);share.setOnClickListener(v->{String content="Question :\\n"+note.getText()+"\\n\\nRéponse :\\n"+lastAnswer+"\\n\\nDétails :\\n"+extra.getText();if(content.trim().length()<20){Toast.makeText(this,"Ajoute une question ou une réponse avant de partager.",Toast.LENGTH_SHORT).show();return;}Intent send=new Intent(Intent.ACTION_SEND);send.setType("text/plain");send.putExtra(Intent.EXTRA_TEXT,content);startActivity(Intent.createChooser(send,"Partager avec…"));});
+      Button transfer=button("Transférer vers une application Leaf installée");root.addView(transfer);transfer.setOnClickListener(v->transmitToInstalledLeaf("Question :\\n"+note.getText()+"\\n\\nRéponse :\\n"+lastAnswer+"\\n\\nDétails :\\n"+extra.getText()));
+      Button notebook=button("Carnet de notes — retrouver, modifier et supprimer");root.addView(notebook);notebook.setOnClickListener(v->showNotebook(index));
       Button back=button("← Retour à LeafVibe");root.addView(back);back.setOnClickListener(v->showHome());
     }
     private String notesKey(int index){return "notes_"+KEYS[index];}
