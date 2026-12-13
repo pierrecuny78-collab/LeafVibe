@@ -160,7 +160,7 @@ public class MainActivity extends Activity {
       root.addView(text("3. Enregistrer le type de note",16,Color.WHITE,true));
       noteTypePicker=new Spinner(this);noteTypePicker.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,NOTE_TYPES));root.addView(noteTypePicker);
       EditText extra=new EditText(this);extra.setTextColor(Color.WHITE);extra.setHintTextColor(0xFF8999A8);extra.setHint("Détails, reformulation ou exemples complémentaires…");extra.setMinLines(3);extra.setGravity(Gravity.TOP);extra.setBackground(bg(0xFF1F3445,12));root.addView(extra);
-      Button save=button("Enregistrer dans une APK Leaf");root.addView(save);save.setOnClickListener(v->{
+      Button save=button("Enregistrer dans le carnet de l'APK Leaf");root.addView(save);save.setOnClickListener(v->{
         String q=note.getText().toString().trim(),answer=lastAnswer,type=String.valueOf(noteTypePicker.getSelectedItem()),more=extra.getText().toString().trim();
         if(q.isEmpty()&&answer.isEmpty()&&more.isEmpty()&&lastExamples.isEmpty()){Toast.makeText(this,"Rien à enregistrer.",Toast.LENGTH_SHORT).show();return;}
         String payload="Question :\\n"+q+"\\n\\nRéponse :\\n"+answer+"\\n\\nDétails :\\n"+more+"\\n\\nExemples :\\n"+lastExamples;
@@ -328,7 +328,7 @@ public class MainActivity extends Activity {
       android.net.Uri uri=android.net.Uri.parse(endpoint);
       String scheme=uri.getScheme(),host=uri.getHost();
       boolean https="https".equalsIgnoreCase(scheme);
-      boolean loopbackHttp="http".equalsIgnoreCase(scheme)&&host!=null&&(host.equalsIgnoreCase("localhost")||host.equals("127.0.0.1")||host.equals("::1"));
+      boolean loopbackHttp="http".equalsIgnoreCase(scheme)&&host!=null&&(host.equalsIgnoreCase("localhost")||host.equals("127.0.0.1")||host.equals("::1")||host.equals("::1"));
       if(host==null||(!https&&!loopbackHttp)||uri.getUserInfo()!=null||uri.getFragment()!=null)
         throw new IOException("Adresse refusée. Utilise HTTPS, ou HTTP uniquement sur localhost/127.0.0.1.");
       return endpoint;
