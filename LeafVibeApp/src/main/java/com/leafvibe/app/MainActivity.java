@@ -305,12 +305,7 @@ public class MainActivity extends Activity {
     private void runCouncilRequest(String userText,String mode,boolean followUp,EditText question,TextView status,TextView transcript,Button start,String[] lastPrompt,String[] lastAnswer,String[] lastComplete){
       if(userText==null||userText.trim().isEmpty())return;
       try {
-        android.net.Uri endpointUri=android.net.Uri.parse(getConfiguredEndpoint());
-        if(isLoopbackHost(endpointUri.getHost()) && checkSelfPermission("com.termux.permission.RUN_COMMAND")!=android.content.pm.PackageManager.PERMISSION_GRANTED) {
-          status.setText("Autorisation Android nécessaire : accepte « Exécuter des commandes dans Termux », puis appuie de nouveau sur Envoyer.");
-          requestPermissions(new String[]{"com.termux.permission.RUN_COMMAND"},7401);
-          return;
-        }
+        getConfiguredEndpoint();
       } catch(Exception configError) {
         status.setText("Configuration de Lama invalide : "+configError.getMessage());
         return;
@@ -394,29 +389,8 @@ public class MainActivity extends Activity {
     /** Start the on-device Termux llama-server only when the four-Leaf discussion is explicitly launched. */
     private void ensureLlamaReadyForDiscussion() throws Exception {
       String endpoint=getConfiguredEndpoint();
-      android.net.Uri uri=android.net.Uri.parse(endpoint);
-      String host=uri.getHost();
-      boolean local=isLoopbackHost(host);
       if(isLlamaHealthy(endpoint))return;
-      if(!local)throw new IOException("Le serveur distant n'est pas joignable. Vérifie le PC et son réseau.");
-      if(checkSelfPermission("com.termux.permission.RUN_COMMAND")!=android.content.pm.PackageManager.PERMISSION_GRANTED) {
-        throw new IOException("Autorise LeafVibe à exécuter des commandes dans Termux : Paramètres Android > Applications > LeafVibe > Autorisations > Autorisations supplémentaires > « Exécuter des commandes dans Termux ». Vérifie aussi allow-external-apps=true dans Termux.");
-      }
-      Intent command=new Intent("com.termux.RUN_COMMAND");
-      command.setClassName("com.termux","com.termux.app.RunCommandService");
-      command.putExtra("com.termux.RUN_COMMAND_PATH","/data/data/com.termux/files/home/bin/leaf-lama-start.sh");
-      command.putExtra("com.termux.RUN_COMMAND_WORKDIR","/data/data/com.termux/files/home");
-      command.putExtra("com.termux.RUN_COMMAND_BACKGROUND",true);
-      command.putExtra("com.termux.RUN_COMMAND_COMMAND_LABEL","Démarrer Lama pour LeafVibe");
-      command.putExtra("com.termux.RUN_COMMAND_COMMAND_DESCRIPTION","Démarre llama.cpp local uniquement à la demande.");
-      try { startService(command); }
-      catch(Exception e) { throw new IOException("Termux n'a pas accepté la commande. Vérifie Termux, RUN_COMMAND et allow-external-apps=true.",e); }
-      long deadline=System.currentTimeMillis()+90000L;
-      while(System.currentTimeMillis()<deadline) {
-        if(isLlamaHealthy(endpoint))return;
-        Thread.sleep(1000L);
-      }
-      throw new IOException("Lama n'a pas répondu après 90 secondes. Ouvre Termux et consulte ~/leaf-lama.log.");
+      throw new IOException("Le serveur Lama n'est pas démarré. Ouvre Termux, lance bash ~/bin/leaf-stack.sh start, puis reviens dans LeafVibe. Aucune autorisation Termux n'est nécessaire pour envoyer les messages lorsque le serveur fonctionne.");
     }
     private boolean isLlamaHealthy(String endpoint) {
       HttpURLConnection connection=null;
@@ -520,7 +494,7 @@ public class MainActivity extends Activity {
     }
     private void configureLlama(){
       LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setPadding(dp(8),dp(4),dp(8),dp(4));
-      TextView info=text("Pour Termux sur ce téléphone, saisis simplement http://127.0.0.1:8080. LeafVibe ajoute automatiquement /v1/chat/completions. Autorise aussi « Exécuter des commandes dans Termux » dans les autorisations Android de LeafVibe et active allow-external-apps=true dans ~/.termux/termux.properties. Pour un serveur sur PC, saisis son IP privée et le port 8080. N'expose jamais le serveur sur Internet.",13,0xFF334455,false);panel.addView(info);
+      TextView info=text("Pour Termux sur ce téléphone, saisis simplement http://127.0.0.1:8080. LeafVibe ajoute automatiquement /v1/chat/completions. Démarre Lama dans Termux avant d'envoyer un message. La conversation utilise directement le serveur local et ne nécessite pas l'autorisation « Exécuter des commandes dans Termux ». Pour un serveur sur PC, saisis son IP privée et le port 8080. N'expose jamais le serveur sur Internet.",13,0xFF334455,false);panel.addView(info);
       RadioGroup modes=new RadioGroup(this);modes.setOrientation(RadioGroup.VERTICAL);
       RadioButton wifi=new RadioButton(this);wifi.setText("Wi-Fi — privilégier le Wi-Fi");wifi.setId(View.generateViewId());modes.addView(wifi);
       RadioButton mobile=new RadioButton(this);mobile.setText("Données mobiles — autoriser le réseau mobile");mobile.setId(View.generateViewId());modes.addView(mobile);
