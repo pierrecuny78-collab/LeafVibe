@@ -62,19 +62,21 @@ public class MainActivity extends Activity {
     /** One-time migration from the previous plaintext Activity preferences. Clear plaintext only after encrypted commit succeeds. */
     private void migrateLegacyPreferences(){
       SharedPreferences legacy=super.getPreferences(0);
-      if(securePreferences().getBoolean("_encrypted_migration_v1",false))return;
-      SharedPreferences.Editor encrypted=securePreferences().edit();
-      for(java.util.Map.Entry<String,?> entry:legacy.getAll().entrySet()){
-        String key=entry.getKey();Object value=entry.getValue();
-        if(value instanceof String)encrypted.putString(key,(String)value);
-        else if(value instanceof Boolean)encrypted.putBoolean(key,(Boolean)value);
-        else if(value instanceof Integer)encrypted.putInt(key,(Integer)value);
-        else if(value instanceof Long)encrypted.putLong(key,(Long)value);
-        else if(value instanceof Float)encrypted.putFloat(key,(Float)value);
+      if(!securePreferences().getBoolean("_encrypted_migration_v1",false)){
+        SharedPreferences.Editor encrypted=securePreferences().edit();
+        for(java.util.Map.Entry<String,?> entry:legacy.getAll().entrySet()){
+          String key=entry.getKey();Object value=entry.getValue();
+          if(value instanceof String)encrypted.putString(key,(String)value);
+          else if(value instanceof Boolean)encrypted.putBoolean(key,(Boolean)value);
+          else if(value instanceof Integer)encrypted.putInt(key,(Integer)value);
+          else if(value instanceof Long)encrypted.putLong(key,(Long)value);
+          else if(value instanceof Float)encrypted.putFloat(key,(Float)value);
+        }
+        if(!encrypted.putBoolean("_encrypted_migration_v1",true).commit())
+          throw new IllegalStateException("Migration du coffre chiffré non confirmée.");
       }
-      encrypted.putBoolean("_encrypted_migration_v1",true).commit();
-      if(securePreferences().getBoolean("_encrypted_migration_v1",false))legacy.edit().clear().commit();
-      else throw new IllegalStateException("Migration du coffre chiffré non confirmée.");
+      if(!legacy.getAll().isEmpty()&&!legacy.edit().clear().commit())
+        throw new IllegalStateException("Nettoyage de l'ancien stockage non chiffré impossible.");
     }
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable bg(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
