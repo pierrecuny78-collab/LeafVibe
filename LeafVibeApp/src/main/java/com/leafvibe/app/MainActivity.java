@@ -250,41 +250,46 @@ public class MainActivity extends Activity {
       Button ask=button("Demander une conclusion à Llama");root.addView(ask);ask.setOnClickListener(v->{if(all.length()==0){Toast.makeText(this,"Ajoute d'abord une note dans au moins une page.",Toast.LENGTH_SHORT).show();return;}askLlama("À partir de ces notes volontairement partagées, prépare une synthèse prudente : besoins exprimés, ressources, points à clarifier, pistes utiles et pistes non prioritaires pour le moment. Cite les incertitudes. N'invente rien, ne diagnostique pas.\n\n"+all);});
       assistant=text("",14,0xFFDCE7EF,false);assistant.setPadding(dp(12),dp(12),dp(12),dp(12));assistant.setBackground(bg(0xFF1B2A3A,12));root.addView(assistant);Button back=button("← Accueil");root.addView(back);back.setOnClickListener(v->showHome());}
     private void showCouncil(){
-      base("Conversation commune","Les quatre assistants échangent à tour de rôle avec le même contexte.");
-      TextView explain=text("Écris un sujet ou une situation. LeafSoul, LeafPulse, LeafDream et LeafExplore répondront chacun à leur tour. Tu peux conserver l'échange dans l'historique partagé.",14,Color.WHITE,false);root.addView(explain);
-      EditText topic=new EditText(this);topic.setTextColor(Color.WHITE);topic.setHintTextColor(0xFF8999A8);topic.setHint("Quel sujet veux-tu leur soumettre ?");topic.setMinLines(3);topic.setGravity(Gravity.TOP);topic.setBackground(bg(0xFF1F3445,12));root.addView(topic,new LinearLayout.LayoutParams(-1,-2));
+      base("Discussion avec Lama","Prépare jusqu'à cinq éléments, puis envoie-les en une seule fois. Lama analyse le sujet et recommande l'application Leaf la plus adaptée.");
+      TextView explain=text("Tu peux remplir un ou plusieurs champs. Rien n'est envoyé avant le bouton Envoyer à Lama. La réponse, le classement et la proposition de transfert restent dans LeafVibe.",14,Color.WHITE,false);root.addView(explain);
+      String[] labels={"1. Sujet ou question principale","2. Contexte / situation","3. Détails importants","4. Ce que tu souhaites obtenir","5. Contraintes, idées ou précisions"};
+      EditText[] fields=new EditText[5];
+      String[] hints={"Quelle est ta question ?","Explique le contexte…","Ajoute les détails utiles…","Quel résultat souhaites-tu ?","Autres précisions (facultatif)…"};
+      for(int i=0;i<5;i++){
+        root.addView(text(labels[i],15,Color.WHITE,true));
+        fields[i]=new EditText(this);fields[i].setTextColor(Color.WHITE);fields[i].setHintTextColor(0xFF8999A8);fields[i].setHint(hints[i]);fields[i].setMinLines(i==0?2:2);fields[i].setGravity(Gravity.TOP);fields[i].setPadding(dp(12),dp(10),dp(12),dp(10));fields[i].setBackground(bg(0xFF1F3445,12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(8);root.addView(fields[i],p);
+      }
+      Spinner mode=new Spinner(this);mode.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"Analyse et orientation","Explication détaillée","Exemples concrets","Plan d'action","Proposer un schéma"}));root.addView(text("Type de réponse souhaité",15,Color.WHITE,true));root.addView(mode);
       TextView transcript=text(securePreferences().getString("council_history",""),14,0xFFDCE7EF,false);transcript.setPadding(dp(12),dp(12),dp(12),dp(12));transcript.setBackground(bg(0xFF1B2A3A,12));root.addView(transcript);
-      Button start=button("Lancer une discussion à quatre");root.addView(start);start.setOnClickListener(v->{String subject=topic.getText().toString().trim();if(subject.isEmpty()){Toast.makeText(this,"Écris d'abord un sujet.",Toast.LENGTH_SHORT).show();return;}start.setEnabled(false);transcript.setText("Vérification et démarrage de Lama…");worker.execute(()->{try{ensureLlamaReadyForDiscussion();runOnUiThread(()->transcript.setText("Lama est prêt. Les quatre Leaf préparent leurs réponses…"));runCouncil(subject,transcript,start);}catch(Exception e){runOnUiThread(()->{transcript.setText("Impossible de démarrer la discussion : "+e.getMessage());start.setEnabled(true);});}});});
+      Button start=button("Envoyer les éléments à Lama");root.addView(start);
+      start.setOnClickListener(v->{
+        StringBuilder payload=new StringBuilder();int count=0;
+        for(int i=0;i<fields.length;i++){String value=fields[i].getText().toString().trim();if(!value.isEmpty()){payload.append(labels[i]).append("\\n").append(value).append("\\n\\n");count++;}}
+        if(count==0){fields[0].setError("Ajoute au moins une question ou un élément.");return;}
+        String subject=payload.toString().trim(),selected=String.valueOf(mode.getSelectedItem());
+        start.setEnabled(false);transcript.setText("Démarrage de Lama et analyse de tes éléments…");
+        worker.execute(()->{try{
+          ensureLlamaReadyForDiscussion();
+          String system="Tu es Lama, l'assistant coordinateur de LeafVibe. Analyse les cinq champs soumis ensemble. Choisis uniquement parmi LeafSoul, LeafPulse, LeafDream et LeafExplore, ou plusieurs si nécessaire. LeafSoul: émotions, besoins, vécu. LeafPulse: énergie, rythme, habitudes et organisation quotidienne. LeafDream: idées, créativité, envies et projets. LeafExplore: apprentissage, découverte, recherche, comparaison et exploration. Ne prétends pas avoir consulté des applications ou fichiers externes. Réponds en français, utilement et clairement. Termine par une recommandation de destination explicite. Si un schéma est demandé, fournis un schéma textuel Mermaid dans un bloc de code; ce modèle texte ne peut pas produire une image.";
+          String instruction="Éléments transmis par l'utilisateur :\\n"+subject+"\\nType de réponse : "+selected+"\\n\\nFais une réponse synthétique mais détaillée, puis indique : APPLICATIONS: [noms exacts séparés par des virgules]. Ne transfère rien automatiquement.";
+          String answer=callLlama(system,instruction);
+          String complete="ÉLÉMENTS ENVOYÉS\\n"+subject+"\\nRÉPONSE DE LAMA\\n"+answer;
+          securePreferences().edit().putString("council_history",securePreferences().getString("council_history","")+complete+"\\n——————————\\n").apply();
+          runOnUiThread(()->{
+            transcript.setText(complete);start.setEnabled(true);
+            String lower=answer.toLowerCase(java.util.Locale.ROOT);
+            java.util.ArrayList<String> targets=new java.util.ArrayList<>();
+            for(int i=0;i<NAMES.length;i++)if(lower.contains(NAMES[i].toLowerCase(java.util.Locale.ROOT)))targets.add(KEYS[i]);
+            if(!targets.isEmpty()){
+              String[] names=new String[targets.size()];for(int i=0;i<targets.size();i++)names[i]=NAMES[java.util.Arrays.asList(KEYS).indexOf(targets.get(i))];
+              new AlertDialog.Builder(this).setTitle("Destination proposée par Lama").setMessage(answer+"\\n\\nDestination(s) : "+java.util.Arrays.toString(names)+".\\nSouhaites-tu ouvrir une application Leaf installée et lui transmettre la note ?")
+                .setNegativeButton("Pas maintenant",null).setPositiveButton("Choisir et transférer",(d,w)->transmitToInstalledLeaf(complete,"Réponse de Lama",subject,answer,"","")).show();
+            }
+          });
+        }catch(Exception e){runOnUiThread(()->{transcript.setText("Lama n'a pas pu traiter l'envoi : "+e.getMessage());start.setEnabled(true);});}});
+      });
       Button clear=button("Effacer l'historique commun");root.addView(clear);clear.setOnClickListener(v->{securePreferences().edit().remove("council_history").apply();transcript.setText("Historique effacé.");});
       Button back=button("← Retour à LeafVibe");root.addView(back);back.setOnClickListener(v->showHome());
-    }
-    private void runCouncil(String subject,TextView output,Button start){
-      worker.execute(()->{
-        String history=securePreferences().getString("council_history","");
-        StringBuilder round=new StringBuilder("Sujet : ").append(subject).append("\\n\\n");
-        String[] roles={
-          "Tu es LeafSoul : concentre-toi sur les émotions exprimées, les besoins et le vécu, sans diagnostic.",
-          "Tu es LeafPulse : examine le rythme, l'énergie, les habitudes et les contraintes concrètes.",
-          "Tu es LeafDream : explore les idées, les envies, les possibilités créatives et les projets.",
-          "Tu es LeafExplore : propose des pistes d'exploration, expériences simples et prochaines étapes."
-        };
-        String[] names={"LeafSoul","LeafPulse","LeafDream","LeafExplore"};
-        for(int i=0;i<4;i++){
-          try{
-            String context=history.length()>5000?history.substring(history.length()-5000):history;
-            String prompt="Sujet de la discussion : "+subject+"\\n\\nHistorique récent :\\n"+context+"\\n\\nÉchanges de ce tour :\\n"+round+"\\nRéponds en tant que "+names[i]+". Réagis aux éléments déjà apportés par les autres, complète sans répéter, pose au plus une question utile et termine par une suggestion concrète. Reste prudent et bienveillant. Ne pose aucun diagnostic.";
-            String answer=callLlama(roles[i],prompt);
-            round.append(names[i]).append(" : ").append(answer).append("\\n\\n");
-            final String partial=round.toString();
-            runOnUiThread(()->output.setText(partial));
-          }catch(Exception e){
-            round.append(names[i]).append(" : indisponible (").append(e.getMessage()).append(").\\n\\n");
-          }
-        }
-        String complete=history+round.toString()+"\\n——————————\\n";
-        securePreferences().edit().putString("council_history",complete).apply();
-        runOnUiThread(()->{output.setText(complete);start.setEnabled(true);});
-      });
     }
     private void showClassifier(){
       base("Tri intelligent Leaf","Décris ou colle un texte. LeafVibe déterminera la ou les applications adaptées.");
