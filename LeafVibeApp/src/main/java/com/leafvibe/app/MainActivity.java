@@ -354,12 +354,10 @@ public class MainActivity extends Activity {
       new AlertDialog.Builder(this).setTitle("Connexion IA LeafVibe").setView(panel).setNegativeButton("Annuler",null).setPositiveButton("Enregistrer",(d,w)->{
         int selected=modes.getCheckedRadioButtonId();String mode=selected==mobile.getId()?"mobile":selected==manual.getId()?"manual":"wifi";
         String endpoint=url.getText().toString().trim();
-        if(true){
-          android.net.Uri parsed=android.net.Uri.parse(endpoint);String scheme=parsed.getScheme(),host=parsed.getHost();
+        android.net.Uri parsed=android.net.Uri.parse(endpoint);String scheme=parsed.getScheme(),host=parsed.getHost();
           boolean https="https".equalsIgnoreCase(scheme);
           boolean localHttp="http".equalsIgnoreCase(scheme)&&host!=null&&(host.equalsIgnoreCase("localhost")||host.equals("127.0.0.1")||host.equals("::1"));
           if(host==null||(!https&&!localHttp)||parsed.getUserInfo()!=null||parsed.getFragment()!=null){Toast.makeText(this,"Adresse refusée : utilise HTTPS, ou HTTP uniquement sur localhost.",Toast.LENGTH_LONG).show();return;}
-        }
         android.content.SharedPreferences.Editor edit=securePreferences().edit().putString("network_mode",mode);
         edit.putString("llama_url",endpoint);
         edit.apply();
