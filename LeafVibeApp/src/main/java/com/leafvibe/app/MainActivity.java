@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
       Button summary=button("Faire le bilan des quatre espaces");root.addView(summary);summary.setOnClickListener(v->showSummary());
       Button council=button("Conversation commune : les quatre Leaf se répondent");root.addView(council);council.setOnClickListener(v->showCouncil());
       Button llama=button("Configurer / tester Llama local");root.addView(llama);llama.setOnClickListener(v->configureLlama());
+      Button classify=button("Classer automatiquement un contenu dans les Leaf");root.addView(classify);classify.setOnClickListener(v->showClassifier());
       TextView privacy=text("Notes conservées localement sur ce téléphone. Aucun transfert sans action de ta part.",12,0xFF9EADBA,false);privacy.setPadding(0,dp(16),0,0);root.addView(privacy);
     }
     private void showPage(int index){
@@ -108,6 +109,35 @@ public class MainActivity extends Activity {
         getPreferences(0).edit().putString("council_history",complete).apply();
         runOnUiThread(()->{output.setText(complete);start.setEnabled(true);});
       });
+    }
+    private void showClassifier(){
+      base("Tri intelligent Leaf","Décris ou colle un texte. LeafVibe déterminera la ou les applications adaptées.");
+      TextView explain=text("Le classement peut envoyer un même contenu vers plusieurs espaces s'il touche plusieurs sujets. Rien n'est envoyé avant la validation du résultat.",14,Color.WHITE,false);root.addView(explain);
+      EditText source=new EditText(this);source.setTextColor(Color.WHITE);source.setHintTextColor(0xFF8999A8);source.setHint("Colle une idée, une note, un lien décrit, une découverte ou un projet…");source.setMinLines(5);source.setGravity(Gravity.TOP);source.setPadding(dp(12),dp(12),dp(12),dp(12));source.setBackground(bg(0xFF1F3445,12));root.addView(source,new LinearLayout.LayoutParams(-1,-2));
+      TextView result=text("",14,0xFFDCE7EF,false);result.setPadding(dp(12),dp(12),dp(12),dp(12));result.setBackground(bg(0xFF1B2A3A,12));root.addView(result);
+      Button sort=button("Analyser et proposer le classement");root.addView(sort);sort.setOnClickListener(v->{
+        String value=source.getText().toString().trim();if(value.isEmpty()){Toast.makeText(this,"Ajoute d'abord un contenu à classer.",Toast.LENGTH_SHORT).show();return;}
+        sort.setEnabled(false);result.setText("Analyse du contenu et recherche des Leaf adaptées…");
+        worker.execute(()->{
+          try{
+            String instruction="Tu es le routeur de contenus de l'écosystème Leaf. Classe le contenu uniquement dans les applications pertinentes. LeafSoul = émotions, vécu personnel, besoins, introspection. LeafPulse = énergie, rythme, routines, habitudes, objectifs quotidiens et suivi. LeafDream = imagination, créativité, idées, envies, projets à inventer ou créer. LeafExplore = découvertes, apprentissages, centres d'intérêt, lieux, expériences, ressources et choses à explorer. Un contenu peut aller dans plusieurs applications si c'est réellement pertinent. Ne force jamais un classement. Réponds STRICTEMENT avec un objet JSON valide, sans markdown, de la forme {\"apps\":[\"soul\",\"pulse\"],\"reason\":\"raison courte\"}. Les seules valeurs autorisées sont soul, pulse, dream, explore. Si aucune ne convient, apps doit être [].";
+            String raw=callLlama(instruction,"Classe ce contenu :\\n"+value);
+            int a=raw.indexOf('{'),z=raw.lastIndexOf('}');if(a<0||z<a)throw new IOException("Réponse de classement non structurée : "+raw);
+            JSONObject json=new JSONObject(raw.substring(a,z+1));JSONArray apps=json.optJSONArray("apps");if(apps==null)throw new IOException("La réponse ne contient pas la liste des applications.");
+            java.util.LinkedHashSet<String> targets=new java.util.LinkedHashSet<>();for(int i=0;i<apps.length();i++){String key=apps.optString(i,"");for(String allowed:KEYS)if(allowed.equals(key))targets.add(key);}
+            String reason=json.optString("reason","Classement proposé par LeafVibe.");
+            StringBuilder report=new StringBuilder("Classement proposé :\\n");
+            if(targets.isEmpty())report.append("Aucune application Leaf actuelle ne correspond clairement. Aucun enregistrement effectué.\\n");
+            else{
+              for(String key:targets){int idx=java.util.Arrays.asList(KEYS).indexOf(key);String old=getPreferences(0).getString("note_"+key,"");String addition="[Classé depuis LeafVibe]\\n"+value;String updated=old.contains(addition)?old:old+(old.isEmpty()?"":"\\n\\n")+addition;getPreferences(0).edit().putString("note_"+key,updated).apply();report.append("• ").append(NAMES[idx]).append("\\n");}
+              report.append("\\nContenu enregistré dans les espaces indiqués.");
+            }
+            report.append("\\n\\nPourquoi : ").append(reason);
+            String shown=report.toString();runOnUiThread(()->{result.setText(shown);sort.setEnabled(true);});
+          }catch(Exception e){runOnUiThread(()->{result.setText("Le classement automatique n'a pas abouti. Vérifie le serveur Llama et réessaie.\\n"+e.getMessage());sort.setEnabled(true);});}
+        });
+      });
+      Button back=button("← Retour à LeafVibe");root.addView(back);back.setOnClickListener(v->showHome());
     }
     private String callLlama(String system,String prompt)throws Exception{
       String endpoint=getPreferences(0).getString("llama_url","http://127.0.0.1:8080/v1/chat/completions");
