@@ -192,7 +192,7 @@ public final class LeafHandoff {
             item.put("time", System.currentTimeMillis());
             items.put(item);
             while (items.length() > MAX_MESSAGES) items.remove(0);
-            activity.getSharedPreferences(HISTORY, Activity.MODE_PRIVATE)
+            LeafSecurePreferences.open(activity, HISTORY)
                 .edit().putString("messages", items.toString()).apply();
         } catch (JSONException ignored) { }
     }
