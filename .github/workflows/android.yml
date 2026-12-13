@@ -25,8 +25,18 @@ jobs:
           gradle-version: '8.9'
       - name: Verify four modules and unified app
         run: bash scripts/verify-leafvibe.sh
-      - name: Build all five APKs
-        run: gradle assembleDebug
+      - name: Build all five APKs (retry transient Maven Central rate limits)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gradle assembleDebug; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle build failed; retrying after a short pause (attempt $attempt/3)."
+              sleep $((attempt * 20))
+            fi
+          done
+          exit 1
       - name: Verify and package APKs
         shell: bash
         run: |
