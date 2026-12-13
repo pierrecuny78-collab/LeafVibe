@@ -105,6 +105,7 @@ public class MainActivity extends Activity {
       Button llama=button("Configurer Llama / choisir le réseau");root.addView(llama);llama.setOnClickListener(v->configureLlama());
       Button testLlama=button("Tester la connexion à Lama");root.addView(testLlama);testLlama.setOnClickListener(v->testLlamaConnection());
       Button classify=button("Classer automatiquement un contenu dans les Leaf");root.addView(classify);classify.setOnClickListener(v->showClassifier());
+      Button inbox=button("Boîte de réception : réponses des Leaf");root.addView(inbox);inbox.setOnClickListener(v->showLeafInbox());
       TextView privacy=text("Notes conservées localement sur ce téléphone. Aucun transfert sans action de ta part.",12,0xFF9EADBA,false);privacy.setPadding(0,dp(16),0,0);root.addView(privacy);
     }
     private String lastQuestion="", lastAnswer="", lastDetail="", lastExamples="";
@@ -141,20 +142,28 @@ public class MainActivity extends Activity {
       java.util.ArrayList<String> labels=new java.util.ArrayList<>();java.util.ArrayList<String> packages=new java.util.ArrayList<>();
       for(String[] target:targets){try{getPackageManager().getApplicationInfo(target[1],0);labels.add(target[0]);packages.add(target[1]);}catch(Exception ignored){}}
       if(labels.isEmpty()){Toast.makeText(this,"Aucune autre application Leaf compatible n'est installée.",Toast.LENGTH_LONG).show();return;}
-      new AlertDialog.Builder(this).setTitle("Transférer vers une application installée")
-        .setItems(labels.toArray(new String[0]),(d,which)->{
-          String pkg=packages.get(which),name=labels.get(which);
-          new AlertDialog.Builder(this).setTitle("Confirmer le transfert")
-            .setMessage("Destination : "+name+"\\nLe contenu sera transmis à cette application sur cet appareil. Vérifie qu'il ne contient pas d'information que tu ne souhaites pas partager.")
-            .setNegativeButton("Annuler",null).setPositiveButton("Transférer",(dialog,w)->{
-              Intent send=new Intent(Intent.ACTION_SEND);send.setType("text/plain");send.setPackage(pkg);
-              send.putExtra(Intent.EXTRA_SUBJECT,"LeafVibe • "+type);
-              send.putExtra(Intent.EXTRA_TEXT,content);
-              send.putExtra("leaf_question",question==null?"":question);
-              send.putExtra("leaf_answer",answer==null?"":answer);
-              send.putExtra("leaf_detail",detail==null?"":detail);
-              send.putExtra("leaf_examples",examples==null?"":examples);
-              try{startActivity(send);}catch(Exception e){Toast.makeText(this,"Transfert impossible : vérifie que "+name+" est installée et à jour.",Toast.LENGTH_LONG).show();}
+      boolean[] checked=new boolean[labels.size()];
+      new AlertDialog.Builder(this).setTitle("Choisis une ou plusieurs destinations")
+        .setMultiChoiceItems(labels.toArray(new String[0]),checked,(d,which,isChecked)->checked[which]=isChecked)
+        .setNegativeButton("Annuler",null).setPositiveButton("Continuer",(d,w)->{
+          java.util.ArrayList<Integer> selected=new java.util.ArrayList<>();java.util.ArrayList<String> names=new java.util.ArrayList<>();
+          for(int i=0;i<checked.length;i++)if(checked[i]){selected.add(i);names.add(labels.get(i));}
+          if(selected.isEmpty()){Toast.makeText(this,"Sélectionne au moins une application.",Toast.LENGTH_SHORT).show();return;}
+          new AlertDialog.Builder(this).setTitle("Confirmer les transferts")
+            .setMessage("Destinations : "+names+"\\nChaque application recevra le même contenu. Vérifie qu'il ne contient pas d'information que tu ne souhaites pas partager.")
+            .setNegativeButton("Annuler",null).setPositiveButton("Transférer",(dialog,w2)->{
+              int sent=0;
+              for(Integer index:selected){
+                Intent send=new Intent(Intent.ACTION_SEND);send.setType("text/plain");send.setPackage(packages.get(index));
+                send.putExtra(Intent.EXTRA_SUBJECT,"LeafVibe • "+type);
+                send.putExtra(Intent.EXTRA_TEXT,content);
+                send.putExtra("leaf_question",question==null?"":question);
+                send.putExtra("leaf_answer",answer==null?"":answer);
+                send.putExtra("leaf_detail",detail==null?"":detail);
+                send.putExtra("leaf_examples",examples==null?"":examples);
+                try{startActivity(send);sent++;}catch(Exception e){Toast.makeText(this,"Transfert impossible vers "+labels.get(index)+".",Toast.LENGTH_LONG).show();}
+              }
+              if(sent>0)Toast.makeText(this,sent+" application(s) Leaf ouverte(s) pour recevoir le contenu.",Toast.LENGTH_LONG).show();
             }).show();
         }).show();
     }
@@ -262,6 +271,11 @@ public class MainActivity extends Activity {
     private void showSummary(){base("Bilan LeafVibe","Synthèse des notes locales — aucun diagnostic.");StringBuilder all=new StringBuilder();for(int i=0;i<4;i++){String n=securePreferences().getString("note_"+KEYS[i],"").trim();TextView t=text(NAMES[i]+"\n"+(n.isEmpty()?"Aucune note enregistrée.":n),14,Color.WHITE,false);t.setPadding(dp(12),dp(12),dp(12),dp(12));t.setBackground(bg(COLORS[i],12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(10);root.addView(t,p);if(!n.isEmpty())all.append(NAMES[i]).append(": ").append(n).append("\n\n");}
       Button ask=button("Demander une conclusion à Llama");root.addView(ask);ask.setOnClickListener(v->{if(all.length()==0){Toast.makeText(this,"Ajoute d'abord une note dans au moins une page.",Toast.LENGTH_SHORT).show();return;}askLlama("À partir de ces notes volontairement partagées, prépare une synthèse prudente : besoins exprimés, ressources, points à clarifier, pistes utiles et pistes non prioritaires pour le moment. Cite les incertitudes. N'invente rien, ne diagnostique pas.\n\n"+all);});
       assistant=text("",14,0xFFDCE7EF,false);assistant.setPadding(dp(12),dp(12),dp(12),dp(12));assistant.setBackground(bg(0xFF1B2A3A,12));root.addView(assistant);Button back=button("← Accueil");root.addView(back);back.setOnClickListener(v->showHome());}
+    private void showLeafInbox(){
+      String history=securePreferences().getString("leaf_inbox_history","");
+      if(history.trim().isEmpty()){new AlertDialog.Builder(this).setTitle("Boîte de réception Leaf").setMessage("Aucun message reçu pour le moment. Depuis LeafSoul, LeafPulse, LeafDream ou LeafExplore, utilise « Répondre » pour renvoyer un message à LeafVibe.").setPositiveButton("OK",null).show();return;}
+      new AlertDialog.Builder(this).setTitle("Messages reçus des Leaf").setMessage(history).setNeutralButton("Effacer l'historique",(d,w)->securePreferences().edit().remove("leaf_inbox_history").apply()).setPositiveButton("Fermer",null).show();
+    }
     private void showCouncil(){
       base("Discussion avec Lama","Prépare jusqu'à cinq éléments, puis envoie-les en une seule fois. Lama analyse le sujet et recommande l'application Leaf la plus adaptée.");
       TextView explain=text("Tu peux remplir un ou plusieurs champs. Rien n'est envoyé avant le bouton Envoyer à Lama. La réponse, le classement et la proposition de transfert restent dans LeafVibe.",14,Color.WHITE,false);root.addView(explain);
