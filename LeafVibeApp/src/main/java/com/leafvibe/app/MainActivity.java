@@ -69,7 +69,23 @@ public class MainActivity extends Activity {
       assistant=text("",14,0xFFDCE7EF,false);assistant.setPadding(dp(12),dp(12),dp(12),dp(12));assistant.setBackground(bg(0xFF1B2A3A,12));root.addView(assistant);
       Button back=button("← Retour à LeafVibe");root.addView(back);back.setOnClickListener(v->showHome());
     }
-    private void shareNote(int from,String value){if(value.trim().isEmpty()){Toast.makeText(this,"Écris une note avant de la transmettre.",Toast.LENGTH_SHORT).show();return;}String[] choices=new String[3];int k=0;for(int i=0;i<4;i++)if(i!=from)choices[k++]=NAMES[i];new AlertDialog.Builder(this).setTitle("Transmettre avec ton accord").setItems(choices,(d,w)->{int target=w>=from?w+1:w;String old=getPreferences(0).getString("note_"+KEYS[target],"");String updated=old+(old.isEmpty()?"":"\n\n")+"[Transmis depuis "+NAMES[from]+"]\n"+value;getPreferences(0).edit().putString("note_"+KEYS[target],updated).apply();new AlertDialog.Builder(this).setMessage("Note ajoutée à "+NAMES[target]+". Tu peux la modifier ou la supprimer depuis cette page.").setPositiveButton("OK",null).show();}).show();}
+    private void shareNote(int from,String value){
+      String clean=value.trim();if(clean.isEmpty()){Toast.makeText(this,"Écris une note avant de la transmettre.",Toast.LENGTH_SHORT).show();return;}
+      String[] choices=new String[3];int k=0;for(int i=0;i<4;i++)if(i!=from)choices[k++]=NAMES[i];
+      new AlertDialog.Builder(this).setTitle("Choisir une destination").setItems(choices,(d,w)->{
+        int target=w>=from?w+1:w;
+        new AlertDialog.Builder(this).setTitle("Confirmer le transfert sécurisé")
+          .setMessage("De : "+NAMES[from]+"\\nVers : "+NAMES[target]+"\\n\\nAperçu :\\n"+(clean.length()>500?clean.substring(0,500)+"…":clean)+"\\n\\nCopie locale uniquement, sans envoi réseau. Confirmer ?")
+          .setNegativeButton("Annuler",null).setPositiveButton("Confirmer",(dialog,which)->{
+            String marker="[Transmis depuis "+NAMES[from]+"]\\n"+clean;
+            String old=getPreferences(0).getString("note_"+KEYS[target],"");
+            if(old.contains(marker)){Toast.makeText(this,"Contenu déjà présent dans "+NAMES[target]+".",Toast.LENGTH_SHORT).show();return;}
+            getPreferences(0).edit().putString("note_"+KEYS[target],old+(old.isEmpty()?"":"\\n\\n")+marker)
+              .putString("transfer_log",getPreferences(0).getString("transfer_log","")+"\\n"+System.currentTimeMillis()+"|"+NAMES[from]+"|"+NAMES[target]).apply();
+            new AlertDialog.Builder(this).setTitle("Transfert effectué").setMessage("Copie ajoutée dans "+NAMES[target]+". L'original reste dans "+NAMES[from]+".").setPositiveButton("OK",null).show();
+          }).show();
+      }).show();
+    }
     private void showSummary(){base("Bilan LeafVibe","Synthèse des notes locales — aucun diagnostic.");StringBuilder all=new StringBuilder();for(int i=0;i<4;i++){String n=getPreferences(0).getString("note_"+KEYS[i],"").trim();TextView t=text(NAMES[i]+"\n"+(n.isEmpty()?"Aucune note enregistrée.":n),14,Color.WHITE,false);t.setPadding(dp(12),dp(12),dp(12),dp(12));t.setBackground(bg(COLORS[i],12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(10);root.addView(t,p);if(!n.isEmpty())all.append(NAMES[i]).append(": ").append(n).append("\n\n");}
       Button ask=button("Demander une conclusion à Llama");root.addView(ask);ask.setOnClickListener(v->{if(all.length()==0){Toast.makeText(this,"Ajoute d'abord une note dans au moins une page.",Toast.LENGTH_SHORT).show();return;}askLlama("À partir de ces notes volontairement partagées, prépare une synthèse prudente : besoins exprimés, ressources, points à clarifier, pistes utiles et pistes non prioritaires pour le moment. Cite les incertitudes. N'invente rien, ne diagnostique pas.\n\n"+all);});
       assistant=text("",14,0xFFDCE7EF,false);assistant.setPadding(dp(12),dp(12),dp(12),dp(12));assistant.setBackground(bg(0xFF1B2A3A,12));root.addView(assistant);Button back=button("← Accueil");root.addView(back);back.setOnClickListener(v->showHome());}
@@ -128,12 +144,28 @@ public class MainActivity extends Activity {
             String reason=json.optString("reason","Classement proposé par LeafVibe.");
             StringBuilder report=new StringBuilder("Classement proposé :\\n");
             if(targets.isEmpty())report.append("Aucune application Leaf actuelle ne correspond clairement. Aucun enregistrement effectué.\\n");
-            else{
-              for(String key:targets){int idx=java.util.Arrays.asList(KEYS).indexOf(key);String old=getPreferences(0).getString("note_"+key,"");String addition="[Classé depuis LeafVibe]\\n"+value;String updated=old.contains(addition)?old:old+(old.isEmpty()?"":"\\n\\n")+addition;getPreferences(0).edit().putString("note_"+key,updated).apply();report.append("• ").append(NAMES[idx]).append("\\n");}
-              report.append("\\nContenu enregistré dans les espaces indiqués.");
-            }
+            else for(String key:targets){int idx=java.util.Arrays.asList(KEYS).indexOf(key);report.append("• ").append(NAMES[idx]).append("\\n");}
+            report.append("\\nAucun contenu n'est encore transféré.");
             report.append("\\n\\nPourquoi : ").append(reason);
-            String shown=report.toString();runOnUiThread(()->{result.setText(shown);sort.setEnabled(true);});
+            String shown=report.toString();runOnUiThread(()->{
+              result.setText(shown);sort.setEnabled(true);
+              if(!targets.isEmpty()){
+                StringBuilder destinations=new StringBuilder();for(String key:targets){if(destinations.length()>0)destinations.append(", ");destinations.append(NAMES[java.util.Arrays.asList(KEYS).indexOf(key)]);}
+                new AlertDialog.Builder(this).setTitle("Confirmer le classement")
+                  .setMessage("Destination(s) : "+destinations+"\\n\\nAperçu :\\n"+(value.length()>500?value.substring(0,500)+"…":value)+"\\n\\nCopie dans les notes locales uniquement. Aucun transfert réseau. Confirmer ?")
+                  .setNegativeButton("Annuler",null).setPositiveButton("Confirmer",(dialog,which)->{
+                    String log=getPreferences(0).getString("transfer_log","");
+                    android.content.SharedPreferences.Editor edit=getPreferences(0).edit();
+                    for(String key:targets){
+                      int idx=java.util.Arrays.asList(KEYS).indexOf(key);String marker="[Classé depuis LeafVibe]\\n"+value;
+                      String existing=getPreferences(0).getString("note_"+key,"");
+                      if(!existing.contains(marker))edit.putString("note_"+key,existing+(existing.isEmpty()?"":"\\n\\n")+marker);
+                      log+=(log.isEmpty()?"":"\\n")+System.currentTimeMillis()+"|LeafVibe|"+NAMES[idx];
+                    }
+                    edit.putString("transfer_log",log).apply();result.setText(shown+"\\n\\nTransfert confirmé et enregistré.");
+                  }).show();
+              }
+            });
           }catch(Exception e){runOnUiThread(()->{result.setText("Le classement automatique n'a pas abouti. Vérifie le serveur Llama et réessaie.\\n"+e.getMessage());sort.setEnabled(true);});}
         });
       });
