@@ -238,6 +238,7 @@ public final class LeafHandoff {
     }
 
     private static String packageFor(String name) {
+        if ("LeafVibe".equalsIgnoreCase(name)) return "com.leafvibe.app";
         if ("LeafSoul".equalsIgnoreCase(name)) return "com.leafvibe.soul";
         if ("LeafPulse".equalsIgnoreCase(name)) return "com.leafvibe.pulse";
         if ("LeafDream".equalsIgnoreCase(name)) return "com.leafvibe.dream";
