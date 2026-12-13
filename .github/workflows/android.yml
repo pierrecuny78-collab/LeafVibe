@@ -1,11 +1,13 @@
 name: Build LeafVibe Android APKs
 on:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
+      - master
+      - 'feature/**'
   workflow_dispatch:
 permissions:
   contents: read
-# Keep only the newest APK build for a branch; superseded builds are cancelled.
 concurrency:
   group: leafvibe-android-${{ github.ref }}
   cancel-in-progress: true
@@ -25,7 +27,7 @@ jobs:
         run: bash scripts/verify-leafvibe.sh
       - name: Build all APKs
         run: gradle assembleDebug
-      - name: Verify and collect four APKs
+      - name: Verify and package four APKs
         shell: bash
         run: |
           set -euo pipefail
@@ -40,9 +42,14 @@ jobs:
             echo "Verified: $apk ($(stat -c%s "$apk") bytes)"
           done
           sha256sum dist/*.apk > dist/SHA256SUMS.txt
+          zip -j dist/LeafVibe-4-APKs.zip dist/*.apk dist/SHA256SUMS.txt
+          unzip -t dist/LeafVibe-4-APKs.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: LeafVibe-v0.7.0-4-APKs
-          path: dist/*
+          name: LeafVibe-4-APKs
+          path: |
+            dist/LeafVibe-4-APKs.zip
+            dist/*.apk
+            dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
