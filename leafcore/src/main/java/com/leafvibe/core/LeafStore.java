@@ -58,10 +58,10 @@ public final class LeafStore {
 
     private static boolean allowed(String key) {
         return key != null && key.length() <= 100
-            && (key.startsWith("pulse_") || key.startsWith("explore_") || key.startsWith("dream_"));
+            && (key.startsWith("soul_") || key.startsWith("pulse_") || key.startsWith("explore_") || key.startsWith("dream_"));
     }
 
     private static SharedPreferences prefs(Context c) {
-        return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        return LeafSecurePreferences.open(c, PREFS);
     }
 }
