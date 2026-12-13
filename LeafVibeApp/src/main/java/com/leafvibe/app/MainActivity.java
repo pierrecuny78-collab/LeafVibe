@@ -218,7 +218,32 @@ public class MainActivity extends Activity {
         return response.getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content","Réponse vide.");
       }finally{c.disconnect();}
     }
-    private void configureLlama(){EditText url=new EditText(this);url.setSingleLine(true);url.setText(getPreferences(0).getString("llama_url","http://127.0.0.1:8080/v1/chat/completions"));url.setHint("http://127.0.0.1:8080/v1/chat/completions");new AlertDialog.Builder(this).setTitle("Serveur Llama compatible OpenAI").setMessage("Android : adresse locale du serveur llama.cpp sur le téléphone. PC : remplace 127.0.0.1 par l'adresse IP locale du PC, sur le même Wi-Fi. Le modèle doit être lancé séparément.") .setView(url).setNegativeButton("Annuler",null).setPositiveButton("Enregistrer et tester",(d,w)->{String value=url.getText().toString().trim();getPreferences(0).edit().putString("llama_url",value).apply();askLlama("Réponds simplement : connexion LeafVibe opérationnelle.");}).show();}
+    private void configureLlama(){
+      LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setPadding(dp(8),dp(4),dp(8),dp(4));
+      TextView info=text("Choisis comment LeafVibe accède au moteur IA. Android utilise le réseau actif (Wi-Fi ou données mobiles). Pour un serveur distant, renseigne son adresse HTTPS.",13,0xFF334455,false);panel.addView(info);
+      RadioGroup modes=new RadioGroup(this);modes.setOrientation(RadioGroup.VERTICAL);
+      RadioButton wifi=new RadioButton(this);wifi.setText("Wi-Fi — privilégier le Wi-Fi");wifi.setId(View.generateViewId());modes.addView(wifi);
+      RadioButton mobile=new RadioButton(this);mobile.setText("Données mobiles — autoriser le réseau mobile");mobile.setId(View.generateViewId());modes.addView(mobile);
+      RadioButton manual=new RadioButton(this);manual.setText("Adresse personnalisée — serveur local ou distant");manual.setId(View.generateViewId());modes.addView(manual);panel.addView(modes);
+      EditText url=new EditText(this);url.setSingleLine(true);url.setHint("https://serveur.example/v1/chat/completions");url.setText(getPreferences(0).getString("llama_url","http://127.0.0.1:8080/v1/chat/completions"));panel.addView(url);
+      String saved=getPreferences(0).getString("network_mode","wifi");modes.check("mobile".equals(saved)?mobile.getId():"manual".equals(saved)?manual.getId():wifi.getId());
+      modes.setOnCheckedChangeListener((g,id)->url.setEnabled(id==manual.getId()));
+      url.setEnabled("manual".equals(saved));
+      new AlertDialog.Builder(this).setTitle("Connexion IA LeafVibe").setView(panel).setNegativeButton("Annuler",null).setPositiveButton("Enregistrer",(d,w)->{
+        int selected=modes.getCheckedRadioButtonId();String mode=selected==mobile.getId()?"mobile":selected==manual.getId()?"manual":"wifi";
+        String endpoint=url.getText().toString().trim();
+        if("manual".equals(mode)){
+          android.net.Uri parsed=android.net.Uri.parse(endpoint);String scheme=parsed.getScheme(),host=parsed.getHost();
+          boolean https="https".equalsIgnoreCase(scheme);
+          boolean localHttp="http".equalsIgnoreCase(scheme)&&host!=null&&(host.equals("localhost")||host.equals("127.0.0.1")||host.startsWith("192.168.")||host.startsWith("10.")||host.matches("172\\.(1[6-9]|2[0-9]|3[01])\\..*"));
+          if(host==null||(!https&&!localHttp)){Toast.makeText(this,"Adresse refusée : utilise HTTPS, ou HTTP uniquement sur ton réseau local.",Toast.LENGTH_LONG).show();return;}
+        }
+        android.content.SharedPreferences.Editor edit=getPreferences(0).edit().putString("network_mode",mode);
+        if("manual".equals(mode))edit.putString("llama_url",endpoint);
+        edit.apply();
+        Toast.makeText(this,"Préférence de connexion enregistrée.",Toast.LENGTH_SHORT).show();
+      }).show();
+    }
     private void askLlama(String prompt){if(assistant!=null)assistant.setText("Llama : connexion en cours…");String endpoint=getPreferences(0).getString("llama_url","http://127.0.0.1:8080/v1/chat/completions");worker.execute(()->{String result;HttpURLConnection c=null;try{JSONObject body=new JSONObject();body.put("model","local");JSONArray messages=new JSONArray();messages.put(new JSONObject().put("role","system").put("content","Tu es l'assistant local de LeafVibe. Réponds en français, avec prudence et bienveillance. Ne pose jamais de diagnostic médical. Sépare faits, hypothèses et suggestions."));messages.put(new JSONObject().put("role","user").put("content",prompt));body.put("messages",messages);body.put("temperature",0.4);c=(HttpURLConnection)new URL(endpoint).openConnection();c.setRequestMethod("POST");c.setConnectTimeout(5000);c.setReadTimeout(60000);c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");try(OutputStream out=c.getOutputStream()){out.write(body.toString().getBytes(StandardCharsets.UTF_8));}int code=c.getResponseCode();InputStream in=code<400?c.getInputStream():c.getErrorStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1)bytes.write(buf,0,n);JSONObject response=new JSONObject(new String(bytes.toByteArray(),StandardCharsets.UTF_8));result=code>=400?"Erreur serveur "+code+": "+response.optString("error",response.toString()):response.getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content","Réponse vide.");}catch(Exception e){result="Llama n'est pas joignable. Vérifie que le serveur llama.cpp est démarré, que l'adresse est correcte et que le téléphone peut y accéder. Détail : "+e.getMessage();}finally{if(c!=null)c.disconnect();}final String answer=result;runOnUiThread(()->{if(assistant!=null)assistant.setText(answer);else new AlertDialog.Builder(this).setTitle("Réponse Llama").setMessage(answer).setPositiveButton("OK",null).show();});});}
     @Override protected void onDestroy(){super.onDestroy();worker.shutdownNow();}
 }
