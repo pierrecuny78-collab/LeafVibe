@@ -316,12 +316,13 @@ public class MainActivity extends Activity {
           if(answer==null||answer.trim().isEmpty())throw new IOException("Le moteur a renvoyé une réponse vide.");
           String record="TOI : "+userText+"\n\nLAMA :\n"+answer+"\n\n——————————\n";
           String newHistory=history+record;if(newHistory.length()>16000)newHistory=newHistory.substring(newHistory.length()-16000);
+          final String historyForUi=newHistory;
           String newPrompt=followUp?lastPrompt[0]:userText;
           securePreferences().edit().putString("council_history",newHistory).putString("council_last_prompt",newPrompt).putString("council_last_answer",answer).apply();
           String complete="Question : "+newPrompt+"\n\nRéponse de Lama :\n"+answer;
           runOnUiThread(()->{
             lastPrompt[0]=newPrompt;lastAnswer[0]=answer;lastComplete[0]=complete;
-            transcript.setText(newHistory);status.setText("Réponse reçue de Lama. Tu peux poursuivre, demander un schéma ou transférer.");
+            transcript.setText(historyForUi);status.setText("Réponse reçue de Lama. Tu peux poursuivre, demander un schéma ou transférer.");
             start.setEnabled(true);
             java.util.ArrayList<String> targets=new java.util.ArrayList<>();
             String lower=answer.toLowerCase(java.util.Locale.ROOT);
