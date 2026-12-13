@@ -98,11 +98,21 @@ public final class LeafHandoff {
                         }
                         editor.setText(combined);
                         editor.setSelection(editor.getText().length());
-                        Toast.makeText(activity, "Contenu ajouté à la suite de ton brouillon.", Toast.LENGTH_LONG).show();
+                        long savedId = LeafJournal.add(activity, "Reçu de " + sourceName, cleanValue, 3);
+                        if (savedId < 0L) {
+                            Toast.makeText(activity, "Le brouillon est prêt, mais l'enregistrement dans le carnet a échoué.", Toast.LENGTH_LONG).show();
+                        } else {
+                            Toast.makeText(activity, "Contenu ajouté au brouillon et enregistré dans le carnet de cette Leaf.", Toast.LENGTH_LONG).show();
+                        }
                     } else if (which == 1) {
                         editor.setText(cleanValue);
                         editor.setSelection(editor.getText().length());
-                        Toast.makeText(activity, "Contenu reçu. Tu peux le modifier puis l'enregistrer.", Toast.LENGTH_LONG).show();
+                        long savedId = LeafJournal.add(activity, "Reçu de " + sourceName, cleanValue, 3);
+                        if (savedId < 0L) {
+                            Toast.makeText(activity, "Contenu repris dans le brouillon, mais non enregistré dans le carnet.", Toast.LENGTH_LONG).show();
+                        } else {
+                            Toast.makeText(activity, "Contenu reçu et enregistré dans le carnet de cette Leaf.", Toast.LENGTH_LONG).show();
+                        }
                     } else if (which == 2) {
                         composeReply(activity, sourceName, cleanValue);
                     } else if (which == 3) {
