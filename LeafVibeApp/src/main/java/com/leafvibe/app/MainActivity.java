@@ -194,8 +194,18 @@ public class MainActivity extends Activity {
       for(int i=0;i<notes.length();i++){
         JSONObject item=notes.optJSONObject(i);if(item==null)continue;final int pos=i;
         String title=item.optString("title","Note sans titre"),body=item.optString("body","");
-        Button entry=button(title+"\\n"+(body.length()>90?body.substring(0,90)+"…":body));root.addView(entry);entry.setOnClickListener(v->editNotebookNote(index,pos,item));
-        entry.setOnLongClickListener(v->{new AlertDialog.Builder(this).setTitle("Supprimer cette note ?").setMessage(title).setNegativeButton("Annuler",null).setPositiveButton("Supprimer",(d,w)->{JSONArray currentNotes=readNotes(index);JSONArray updated=new JSONArray();for(int n=0;n<currentNotes.length();n++)if(n!=pos)updated.put(currentNotes.opt(n));securePreferences().edit().putString(notesKey(index),updated.toString()).apply();showNotebook(index);}).show();return true;});
+        LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(10),dp(8),dp(10),dp(8));card.setBackground(bg(0xFF1B2A3A,12));
+        LinearLayout.LayoutParams cardParams=new LinearLayout.LayoutParams(-1,-2);cardParams.bottomMargin=dp(10);root.addView(card,cardParams);
+        TextView heading=text(title,15,Color.WHITE,true);card.addView(heading);
+        TextView preview=text(body.length()>180?body.substring(0,177)+"…":body,13,0xFFDCE7EF,false);preview.setPadding(0,dp(5),0,dp(8));card.addView(preview);
+        LinearLayout actions=new LinearLayout(this);actions.setOrientation(LinearLayout.HORIZONTAL);actions.setGravity(Gravity.CENTER_VERTICAL);card.addView(actions);
+        Button editNote=button("Modifier");actions.addView(editNote,new LinearLayout.LayoutParams(0,-2,1));editNote.setOnClickListener(v->editNotebookNote(index,pos,item));
+        Button shareNoteButton=button("Partager");LinearLayout.LayoutParams shareParams=new LinearLayout.LayoutParams(0,-2,1);shareParams.leftMargin=dp(4);actions.addView(shareNoteButton,shareParams);
+        shareNoteButton.setOnClickListener(v->{if(body.trim().isEmpty()){Toast.makeText(this,"Cette note est vide.",Toast.LENGTH_SHORT).show();return;}Intent send=new Intent(Intent.ACTION_SEND);send.setType("text/plain");send.putExtra(Intent.EXTRA_SUBJECT,"LeafVibe • "+title);send.putExtra(Intent.EXTRA_TEXT,body);startActivity(Intent.createChooser(send,"Partager cette note"));});
+        Button transferNote=button("Transférer");LinearLayout.LayoutParams transferParams=new LinearLayout.LayoutParams(0,-2,1);transferParams.leftMargin=dp(4);actions.addView(transferNote,transferParams);
+        transferNote.setOnClickListener(v->{String type=item.optString("type","Note");String q=item.optString("question",""),answer=item.optString("answer","");String detail=item.optString("detail",""),examples=item.optString("examples","");transmitToInstalledLeaf(body,type,q,answer,detail,examples);});
+        Button deleteNote=button("Supprimer");LinearLayout.LayoutParams deleteParams=new LinearLayout.LayoutParams(0,-2,1);deleteParams.leftMargin=dp(4);actions.addView(deleteNote,deleteParams);
+        deleteNote.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Supprimer cette note ?").setMessage(title+"\\nCette suppression est définitive.").setNegativeButton("Annuler",null).setPositiveButton("Supprimer",(d,w)->{JSONArray currentNotes=readNotes(index);JSONArray updated=new JSONArray();for(int n=0;n<currentNotes.length();n++)if(n!=pos)updated.put(currentNotes.opt(n));securePreferences().edit().putString(notesKey(index),updated.toString()).apply();showNotebook(index);}).show());
       }
       Button back=button("← Retour à "+NAMES[index]);root.addView(back);back.setOnClickListener(v->showPage(index));
     }
