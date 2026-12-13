@@ -54,5 +54,5 @@ grep -Fq 'LeafPulse' LeafVibeApp/src/main/java/com/leafvibe/app/MainActivity.jav
 grep -Fq 'LeafDream' LeafVibeApp/src/main/java/com/leafvibe/app/MainActivity.java
 grep -Fq 'LeafExplore' LeafVibeApp/src/main/java/com/leafvibe/app/MainActivity.java
 grep -Fq 'v1/chat/completions' LeafVibeApp/src/main/java/com/leafvibe/app/MainActivity.java
-grep -Fq 'Enregistrer ma note' LeafVibeApp/src/main/java/com/leafvibe/app/MainActivity.java
+grep -Fq 'Enregistrer dans le carnet de' LeafVibeApp/src/main/java/com/leafvibe/app/MainActivity.java
 echo "Unified LeafVibe app and four internal icon resources verified."
