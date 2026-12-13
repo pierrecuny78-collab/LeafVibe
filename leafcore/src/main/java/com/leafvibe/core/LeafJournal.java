@@ -109,6 +109,6 @@ public final class LeafJournal {
     }
 
     private static SharedPreferences prefs(Context context) {
-        return context.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+        return LeafSecurePreferences.open(context, FILE);
     }
 }
