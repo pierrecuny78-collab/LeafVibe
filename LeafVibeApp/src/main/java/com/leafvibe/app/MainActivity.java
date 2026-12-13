@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
       "Qu'est-ce que j'aimerais imaginer, créer ou essayer ? Quelle idée mérite un premier pas ?",
       "Qu'est-ce que j'aimerais découvrir ? Quelles activités ou aptitudes ai-je envie d'explorer ?"
     };
-    @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(0xFF0F1B2B);getWindow().setNavigationBarColor(0xFF0F1B2B);showHome();}
+    @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(0xFF0F1B2B);getWindow().setNavigationBarColor(0xFF0F1B2B);try{migrateLegacyPreferences();showHome();}catch(Exception e){base("Coffre sécurisé indisponible","LeafVibe n'a pas pu ouvrir son stockage chiffré. Aucune donnée ne sera enregistrée en clair. Vérifie le verrouillage Android puis redémarre l'application.");}}}
     /** All LeafVibe settings and notebooks are encrypted at rest with an Android Keystore-backed AES-256 key. Fail closed: never fall back to plaintext preferences. */
     private SharedPreferences securePreferences(){
       if(securePrefs!=null)return securePrefs;
@@ -58,6 +58,23 @@ public class MainActivity extends Activity {
       }catch(Exception e){
         throw new IllegalStateException("Le coffre chiffré LeafVibe est indisponible. Aucune donnée ne sera enregistrée en clair.",e);
       }
+    }
+    /** One-time migration from the previous plaintext Activity preferences. Clear plaintext only after encrypted commit succeeds. */
+    private void migrateLegacyPreferences(){
+      SharedPreferences legacy=super.getPreferences(0);
+      if(securePreferences().getBoolean("_encrypted_migration_v1",false))return;
+      SharedPreferences.Editor encrypted=securePreferences().edit();
+      for(java.util.Map.Entry<String,?> entry:legacy.getAll().entrySet()){
+        String key=entry.getKey();Object value=entry.getValue();
+        if(value instanceof String)encrypted.putString(key,(String)value);
+        else if(value instanceof Boolean)encrypted.putBoolean(key,(Boolean)value);
+        else if(value instanceof Integer)encrypted.putInt(key,(Integer)value);
+        else if(value instanceof Long)encrypted.putLong(key,(Long)value);
+        else if(value instanceof Float)encrypted.putFloat(key,(Float)value);
+      }
+      encrypted.putBoolean("_encrypted_migration_v1",true).commit();
+      if(securePreferences().getBoolean("_encrypted_migration_v1",false))legacy.edit().clear().commit();
+      else throw new IllegalStateException("Migration du coffre chiffré non confirmée.");
     }
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable bg(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
