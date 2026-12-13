@@ -1,79 +1,50 @@
 # LeafVibe
 
-Monorepo Android : quatre applications indépendantes, une base technique commune.
+LeafVibe est l'application centrale de l'écosystème Leaf. Cette branche contient une APK unifiée **LeafVibe** avec quatre espaces internes : LeafSoul, LeafPulse, LeafDream et LeafExplore. Les quatre anciennes APK autonomes sont conservées comme applications de compatibilité et destinataires possibles des transferts.
 
-| APK | Modules | Objectif |
-|---|---|---|
-| LeafSoul | LeafMood + LeafMind | Humeur, émotions, pensées, connaissance de soi |
-| LeafPulse | LeafMotion + LeafAlive | Énergie, mouvement, activités, bien-être quotidien |
-| LeafDream | LeafDream | Imagination, créativité, rêves et projets |
-| LeafExplore | LeafDiscovery + LeafQuest + LeafAdventure + LeafJourney | Découvertes, défis, aventures et parcours personnel |
+## APK produites par la CI
 
-## Principes
-- Local-first et utilisable hors connexion.
-- Aucune inscription obligatoire.
-- Données privées stockées sur l'appareil.
-- Sauvegarde/export JSON prévu dans la feuille de route.
-- Aucune culpabilisation ni diagnostic médical.
-- APK installables séparément.
+- `LeafVibe-v1.0.0.apk` : application centrale, quatre pages internes, discussions Lama, prompts et carnets chiffrés.
+- `LeafSoul-v0.7.0.apk`, `LeafPulse-v0.7.0.apk`, `LeafDream-v0.7.0.apk`, `LeafExplore-v0.7.0.apk` : anciennes applications autonomes, conservées pour consulter leurs carnets et recevoir des notes transférées.
+- `LeafVibe-5-APKs.zip` : archive des cinq APK et de leurs sommes SHA-256.
 
-## Build
-Android Gradle Plugin 8.7.3, Gradle 8.9, JDK 17, compileSdk 35, minSdk 23.
-GitHub Actions compile les quatre variantes debug sur chaque push et à la demande.
+## Discussion avec Lama
 
-## Version 0.2.0 — interactive offline MVP
-All four apps now have quick prompts, a private timestamped journal, a subjective 1–5 scale, newest-first history, confirmed clear-history, and shortcuts to the other installed Leaf apps. App backup is disabled until manual export/import is ready.
+- Aucun appel au moteur n'est effectué à l'ouverture d'une page.
+- L'utilisateur choisit une page, un prompt prédéfini, écrit sa question puis appuie sur **Démarrer la discussion**.
+- Le bouton **Reset** efface le brouillon et la réponse affichée ; il ne démarre aucun traitement.
+- Les prompts couvrent la réponse claire, l'approfondissement, la reformulation, les exemples quotidiens et le plan d'action.
+- La connexion se configure séparément : serveur local Termux, Wi-Fi vers une IP privée du réseau local, données mobiles ou adresse HTTPS.
+- Le bouton de test effectue uniquement un GET `/health` et ne lance pas de conversation.
 
-See [architecture and privacy](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md).
+### Adresse locale sur le téléphone
 
-## Version 0.3.0 — gestion des données personnelles
-Les quatre applications proposent désormais la modification et la suppression individuelles des entrées, ainsi que l'export et l'import JSON par le sélecteur de fichiers Android. L'import fusionne les données, ignore les identifiants déjà présents et demande confirmation. Voir [évolutions 0.3.0](docs/EVOLUTIONS-0.3.0.md) et [roadmap](docs/ROADMAP.md).
+Pour un serveur llama.cpp lancé dans Termux sur le même téléphone :
 
-## Version 0.3.0 — quatre expériences Leaf enrichies
-- LeafSoul : pause guidée par les cinq sens et choix d'un besoin immédiat.
-- LeafPulse : générateur de micro-actions et pause chronométrée.
-- LeafDream : déclencheurs créatifs et canevas de mini-projet.
-- LeafExplore : générateur de mini-quêtes et checklist de sortie.
-- Chaque application affiche désormais dans son interface le même logo que son icône Android.
-- Les quatre APK passent en version 0.3.0. GitHub Actions vérifie la présence des quatre fichiers et publie leurs empreintes SHA-256.
+```text
+http://127.0.0.1:8080/v1/chat/completions
+```
 
-Étude et décisions produit : [Recherche et design 0.3.0](docs/RECHERCHE-ET-DESIGN-0.3.0.md).
+Dans ce cas, le trafic passe par la boucle locale et ne nécessite pas de sélection Wi-Fi.
 
+Pour un serveur sur un ordinateur du même réseau, choisir Wi-Fi et saisir son IP privée, par exemple :
 
-## Version 0.5.0 — expérience enrichie
+```text
+http://192.168.1.20:8080/v1/chat/completions
+```
 
-- Tableau de bord local dans chacune des quatre applications : nombre d'éléments, activité sur les sept derniers jours et moyenne des évaluations.
-- LeafSoul : sélection de besoins personnels en multi-sélection.
-- LeafPulse : routine quotidienne à cases à cocher, progression et conservation locale par journée.
-- LeafDream : collections d'idées (idée libre, projet, rêve, inspiration, apprentissage, fabrication) ; la catégorie est conservée dans le journal.
-- LeafExplore : progression de quête en trois étapes, sauvegardée localement et réinitialisable.
-- Historique : affichage du type/catégorie de chaque élément.
-- Les quatre applications réutilisent chacune leur propre ressource `R.mipmap.ic_launcher` dans l'en-tête, identique à l'icône du lanceur Android.
+HTTP est limité par l'application aux adresses de boucle locale et aux IP privées/lien-locales. HTTPS est accepté pour les autres hôtes. Ne pas exposer un serveur llama.cpp sans protection à Internet, ne pas configurer de redirection de port et utiliser uniquement un réseau local de confiance.
 
-Les fonctions restent hors ligne. La compilation Android ne remplace pas un essai d'installation sur appareil réel.
+**Limite actuelle :** le moteur Llama n'est pas embarqué dans l'APK. LeafVibe se connecte à un serveur compatible llama.cpp / API OpenAI. Le serveur doit être démarré séparément. La génération d'une image de schéma n'est pas fournie par cette API texte ; les détails peuvent être reformulés et structurés en texte.
 
+## Notes et transferts
 
-## Version 0.6.0 — tableaux de bord, recherche et parcours personnalisés
+Chaque page dispose d'un carnet local chiffré. Les catégories sont Question, Réponse, Détails / reformulation et Exemples concrets. Le carnet permet de créer, modifier, partager, transférer vers une ancienne APK Leaf installée et supprimer une note. Le transfert affiche une confirmation et transmet les champs structurés lorsque disponibles.
 
-- Les quatre applications affichent un tableau de bord vivant avec le volume du journal, les entrées des sept derniers jours et une moyenne d'évaluation.
-- Recherche instantanée dans l'historique par date, catégorie et texte.
-- Une entrée enregistrée peut être partagée vers un autre Leaf depuis son menu, avec le sélecteur Android et une confirmation à la réception.
-- Les sauvegardes JSON passent au schéma 2 : elles conservent aussi les réglages Leaf pris en charge. Les imports de schéma 1 restent acceptés et les préférences locales déjà présentes ne sont pas écrasées.
-- LeafPulse : routine quotidienne personnalisable (jusqu'à 10 actions), cases liées au nom de l'action et pause chronométrée annulée à la fermeture.
-- LeafDream : catégorie d'idée mémorisée et canevas de projet en étapes.
-- LeafExplore : quêtes personnalisables de 2 à 8 étapes, progression locale et réinitialisation.
-- Chaque application conserve son icône de lancement propre, réutilisée dans l'en-tête. Le contrôle CI vérifie que les quatre icônes de base sont distinctes et que les liens de partage sont présents.
+Les données de LeafVibe sont stockées avec Android Keystore et EncryptedSharedPreferences. En cas d'indisponibilité du coffre, l'application échoue sans basculer vers un stockage en clair.
 
-La version reste locale et hors ligne. Les fonctionnalités de géolocalisation, cartes, tableaux graphiques déplaçables et pièces jointes restent dans la feuille de route. La compilation CI et les contrôles statiques ne remplacent pas un test manuel sur téléphone.
+## Build et validation
 
-
-## Version 0.7.0 — quatre outils plus spécialisés
-
-- **LeafSoul** : parcours guidé en trois temps pour accueillir son état actuel, choisir une direction souhaitée et sélectionner une petite action. Le parcours ne promet pas de supprimer une émotion et laisse la possibilité de s'arrêter.
-- **LeafPulse** : minuteur de pause au choix (1, 2 ou 5 minutes), annulé dès la fermeture.
-- **LeafDream** : générateur d'associations inattendues pour débloquer la créativité, avec un canevas pour développer la piste.
-- **LeafExplore** : missions de découverte classées par curiosité, créativité, mouvement doux, apprentissage, lien humain ou observation.
-- Les quatre applications restent autonomes, hors ligne, avec leurs icônes de lanceur propres également affichées dans leur interface.
-- Le contrôle CI vérifie la présence de ces quatre nouvelles fonctions avant la compilation.
-
-Références de conception : [Daylio](https://daylio.net/) pour la capture d'humeur et les activités ; [Habitica](https://habitica.com/) pour les actions et la progression ludique. LeafVibe adapte ces idées à un usage personnel, sans classement social, pression de série ou partage automatique.
+- Android Gradle Plugin 8.7.3, Gradle 8.9, JDK 17, compileSdk 35, minSdk 23.
+- GitHub Actions exécute les vérifications, compile les cinq APK, vérifie les fichiers produits et publie les APK, l'archive ZIP et les SHA-256.
+- Une compilation CI ne remplace pas un essai d'installation et de connexion Lama sur le Galaxy A15 réel.
