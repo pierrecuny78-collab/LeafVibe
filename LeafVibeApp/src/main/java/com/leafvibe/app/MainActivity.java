@@ -328,13 +328,20 @@ public class MainActivity extends Activity {
       android.net.Uri uri=android.net.Uri.parse(endpoint);
       String scheme=uri.getScheme(),host=uri.getHost();
       boolean https="https".equalsIgnoreCase(scheme);
-      boolean loopbackHttp="http".equalsIgnoreCase(scheme)&&host!=null&&(host.equalsIgnoreCase("localhost")||host.equals("127.0.0.1")||host.equals("::1")||host.equals("::1"));
+      boolean loopbackHttp="http".equalsIgnoreCase(scheme)&&host!=null&&(host.equalsIgnoreCase("localhost")||host.equals("127.0.0.1")||host.equals("::1"));
       if(host==null||(!https&&!loopbackHttp)||uri.getUserInfo()!=null||uri.getFragment()!=null)
         throw new IOException("Adresse refusée. Utilise HTTPS, ou HTTP uniquement sur localhost/127.0.0.1.");
       return endpoint;
     }
     private HttpURLConnection openLlamaConnection(String endpoint) throws IOException {
       URL url=new URL(endpoint);
+      // Loopback addresses target a server running on this same phone (for example Termux).
+      // Do not bind these requests to Wi-Fi or cellular Network.openConnection().
+      android.net.Uri uri=android.net.Uri.parse(endpoint);
+      String host=uri.getHost();
+      if ("localhost".equalsIgnoreCase(host) || "127.0.0.1".equals(host) || "::1".equals(host)) {
+        return (HttpURLConnection) url.openConnection();
+      }
       String mode=securePreferences().getString("network_mode","wifi");
       if("manual".equals(mode)) return (HttpURLConnection)url.openConnection();
       ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
