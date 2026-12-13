@@ -420,23 +420,21 @@ public class MainActivity extends Activity {
     }
     /** Explicit connection check only: GET /health does not start a chat or generate a reply. */
     private void testLlamaConnection(){
-      worker.execute(()->{
-        String message;
-        HttpURLConnection connection=null;
-        try{
-          String endpoint=getConfiguredEndpoint();
-          android.net.Uri healthUri=android.net.Uri.parse(endpoint).buildUpon().encodedPath("/health").clearQuery().fragment(null).build();
-          connection=openLlamaConnection(healthUri.toString());
-          connection.setRequestMethod("GET");connection.setConnectTimeout(5000);connection.setReadTimeout(8000);
-          int code=connection.getResponseCode();
-          if(code>=200&&code<300)message="Connexion réussie : le serveur Lama répond sur le réseau choisi. Tu peux maintenant ouvrir une page et démarrer une discussion.";
-          else message="Le serveur répond, mais son état n'est pas prêt (HTTP "+code+"). Vérifie llama.cpp.";
-        }catch(Exception e){message="Connexion impossible : "+e.getMessage();}
-        finally{if(connection!=null)connection.disconnect();}
-        final String result=message;
-        runOnUiThread(()->new AlertDialog.Builder(this).setTitle("Test de connexion Lama").setMessage(result).setPositiveButton("OK",null).show());
-      });
+      new AlertDialog.Builder(this).setTitle("Test réel de Lama").setMessage("Ce test envoie une vraie question au modèle et vérifie qu'une réponse est générée, pas seulement que le serveur est joignable.").setNegativeButton("Annuler",null).setPositiveButton("Tester maintenant",(d,w)->{
+        worker.execute(()->{
+          String message;
+          try{
+            ensureLlamaReadyForDiscussion();
+            String answer=callLlama("Tu es Lama, assistant de LeafVibe. Réponds brièvement en français.","Réponds exactement : « Lama fonctionne et peut répondre dans LeafVibe. »");
+            if(answer==null||answer.trim().isEmpty())throw new IOException("Réponse vide du modèle.");
+            message="TEST COMPLET RÉUSSI\n\nLe serveur a reçu une question et le modèle a généré cette réponse :\n\n"+answer+"\n\nTu peux maintenant ouvrir la discussion commune.";
+          }catch(Exception e){message="TEST DE GÉNÉRATION ÉCHOUÉ\n\n"+e.getMessage()+"\n\nVérifie l'adresse configurée et le journal ~/leaf-lama.log dans Termux.";}
+          final String result=message;
+          runOnUiThread(()->new AlertDialog.Builder(this).setTitle("Test réel de Lama").setMessage(result).setPositiveButton("OK",null).show());
+        });
+      }).show();
     }
+
     private String callLlama(String system,String prompt)throws Exception{
       String endpoint=getConfiguredEndpoint();
       HttpURLConnection c=openLlamaConnection(endpoint);
