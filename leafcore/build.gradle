@@ -1,2 +1,5 @@
 plugins { id 'com.android.library' }
+dependencies {
+    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
+}
 android { namespace 'com.leafvibe.core'; compileSdk 35; defaultConfig { minSdk 23 } }
