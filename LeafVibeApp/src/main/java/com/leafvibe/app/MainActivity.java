@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
       TextView intro=text("Choisis un espace pour faire le point, écrire une note, puis demander une synthèse commune.",15,Color.WHITE,false);intro.setPadding(0,0,0,dp(16));root.addView(intro);
       for(int i=0;i<4;i++){final int index=i;LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(dp(14),dp(12),dp(14),dp(12));card.setBackground(bg(COLORS[i],18));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(10);root.addView(card,cp);ImageView icon=new ImageView(this);icon.setImageResource(ICONS[i]);card.addView(icon,new LinearLayout.LayoutParams(dp(54),dp(54)));LinearLayout labels=new LinearLayout(this);labels.setOrientation(1);labels.setPadding(dp(12),0,0,0);labels.addView(text(NAMES[i],20,Color.WHITE,true));labels.addView(text(SUBS[i],12,0xFFE0E7EE,false));card.addView(labels,new LinearLayout.LayoutParams(0,-2,1));Button open=button("Ouvrir");card.addView(open);open.setOnClickListener(v->showPage(index));card.setOnClickListener(v->showPage(index));}
       Button summary=button("Faire le bilan des quatre espaces");root.addView(summary);summary.setOnClickListener(v->showSummary());
+      Button council=button("Conversation commune : les quatre Leaf se répondent");root.addView(council);council.setOnClickListener(v->showCouncil());
       Button llama=button("Configurer / tester Llama local");root.addView(llama);llama.setOnClickListener(v->configureLlama());
       TextView privacy=text("Notes conservées localement sur ce téléphone. Aucun transfert sans action de ta part.",12,0xFF9EADBA,false);privacy.setPadding(0,dp(16),0,0);root.addView(privacy);
     }
@@ -71,6 +72,58 @@ public class MainActivity extends Activity {
     private void showSummary(){base("Bilan LeafVibe","Synthèse des notes locales — aucun diagnostic.");StringBuilder all=new StringBuilder();for(int i=0;i<4;i++){String n=getPreferences(0).getString("note_"+KEYS[i],"").trim();TextView t=text(NAMES[i]+"\n"+(n.isEmpty()?"Aucune note enregistrée.":n),14,Color.WHITE,false);t.setPadding(dp(12),dp(12),dp(12),dp(12));t.setBackground(bg(COLORS[i],12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(10);root.addView(t,p);if(!n.isEmpty())all.append(NAMES[i]).append(": ").append(n).append("\n\n");}
       Button ask=button("Demander une conclusion à Llama");root.addView(ask);ask.setOnClickListener(v->{if(all.length()==0){Toast.makeText(this,"Ajoute d'abord une note dans au moins une page.",Toast.LENGTH_SHORT).show();return;}askLlama("À partir de ces notes volontairement partagées, prépare une synthèse prudente : besoins exprimés, ressources, points à clarifier, pistes utiles et pistes non prioritaires pour le moment. Cite les incertitudes. N'invente rien, ne diagnostique pas.\n\n"+all);});
       assistant=text("",14,0xFFDCE7EF,false);assistant.setPadding(dp(12),dp(12),dp(12),dp(12));assistant.setBackground(bg(0xFF1B2A3A,12));root.addView(assistant);Button back=button("← Accueil");root.addView(back);back.setOnClickListener(v->showHome());}
+    private void showCouncil(){
+      base("Conversation commune","Les quatre assistants échangent à tour de rôle avec le même contexte.");
+      TextView explain=text("Écris un sujet ou une situation. LeafSoul, LeafPulse, LeafDream et LeafExplore répondront chacun à leur tour. Tu peux conserver l'échange dans l'historique partagé.",14,Color.WHITE,false);root.addView(explain);
+      EditText topic=new EditText(this);topic.setTextColor(Color.WHITE);topic.setHintTextColor(0xFF8999A8);topic.setHint("Quel sujet veux-tu leur soumettre ?");topic.setMinLines(3);topic.setGravity(Gravity.TOP);topic.setBackground(bg(0xFF1F3445,12));root.addView(topic,new LinearLayout.LayoutParams(-1,-2));
+      TextView transcript=text(getPreferences(0).getString("council_history",""),14,0xFFDCE7EF,false);transcript.setPadding(dp(12),dp(12),dp(12),dp(12));transcript.setBackground(bg(0xFF1B2A3A,12));root.addView(transcript);
+      Button start=button("Lancer une discussion à quatre");root.addView(start);start.setOnClickListener(v->{String subject=topic.getText().toString().trim();if(subject.isEmpty()){Toast.makeText(this,"Écris d'abord un sujet.",Toast.LENGTH_SHORT).show();return;}start.setEnabled(false);transcript.setText("Les quatre Leaf préparent leurs réponses…");runCouncil(subject,transcript,start);});
+      Button clear=button("Effacer l'historique commun");root.addView(clear);clear.setOnClickListener(v->{getPreferences(0).edit().remove("council_history").apply();transcript.setText("Historique effacé.");});
+      Button back=button("← Retour à LeafVibe");root.addView(back);back.setOnClickListener(v->showHome());
+    }
+    private void runCouncil(String subject,TextView output,Button start){
+      worker.execute(()->{
+        String history=getPreferences(0).getString("council_history","");
+        StringBuilder round=new StringBuilder("Sujet : ").append(subject).append("\\n\\n");
+        String[] roles={
+          "Tu es LeafSoul : concentre-toi sur les émotions exprimées, les besoins et le vécu, sans diagnostic.",
+          "Tu es LeafPulse : examine le rythme, l'énergie, les habitudes et les contraintes concrètes.",
+          "Tu es LeafDream : explore les idées, les envies, les possibilités créatives et les projets.",
+          "Tu es LeafExplore : propose des pistes d'exploration, expériences simples et prochaines étapes."
+        };
+        String[] names={"LeafSoul","LeafPulse","LeafDream","LeafExplore"};
+        for(int i=0;i<4;i++){
+          try{
+            String context=history.length()>5000?history.substring(history.length()-5000):history;
+            String prompt="Sujet de la discussion : "+subject+"\\n\\nHistorique récent :\\n"+context+"\\n\\nÉchanges de ce tour :\\n"+round+"\\nRéponds en tant que "+names[i]+". Réagis aux éléments déjà apportés par les autres, complète sans répéter, pose au plus une question utile et termine par une suggestion concrète. Reste prudent et bienveillant. Ne pose aucun diagnostic.";
+            String answer=callLlama(roles[i],prompt);
+            round.append(names[i]).append(" : ").append(answer).append("\\n\\n");
+            final String partial=round.toString();
+            runOnUiThread(()->output.setText(partial));
+          }catch(Exception e){
+            round.append(names[i]).append(" : indisponible (").append(e.getMessage()).append(").\\n\\n");
+          }
+        }
+        String complete=history+round.toString()+"\\n——————————\\n";
+        getPreferences(0).edit().putString("council_history",complete).apply();
+        runOnUiThread(()->{output.setText(complete);start.setEnabled(true);});
+      });
+    }
+    private String callLlama(String system,String prompt)throws Exception{
+      String endpoint=getPreferences(0).getString("llama_url","http://127.0.0.1:8080/v1/chat/completions");
+      HttpURLConnection c=(HttpURLConnection)new URL(endpoint).openConnection();
+      try{
+        c.setRequestMethod("POST");c.setConnectTimeout(7000);c.setReadTimeout(90000);c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");
+        JSONObject body=new JSONObject();body.put("model","local");JSONArray messages=new JSONArray();
+        messages.put(new JSONObject().put("role","system").put("content",system+" Réponds en français."));
+        messages.put(new JSONObject().put("role","user").put("content",prompt));body.put("messages",messages);body.put("temperature",0.55);
+        try(OutputStream out=c.getOutputStream()){out.write(body.toString().getBytes(StandardCharsets.UTF_8));}
+        int code=c.getResponseCode();InputStream in=code<400?c.getInputStream():c.getErrorStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1)bytes.write(buf,0,n);
+        JSONObject response=new JSONObject(new String(bytes.toByteArray(),StandardCharsets.UTF_8));
+        if(code>=400)throw new IOException("HTTP "+code+" : "+response.optString("error",response.toString()));
+        return response.getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content","Réponse vide.");
+      }finally{c.disconnect();}
+    }
     private void configureLlama(){EditText url=new EditText(this);url.setSingleLine(true);url.setText(getPreferences(0).getString("llama_url","http://127.0.0.1:8080/v1/chat/completions"));url.setHint("http://127.0.0.1:8080/v1/chat/completions");new AlertDialog.Builder(this).setTitle("Serveur Llama compatible OpenAI").setMessage("Android : adresse locale du serveur llama.cpp sur le téléphone. PC : remplace 127.0.0.1 par l'adresse IP locale du PC, sur le même Wi-Fi. Le modèle doit être lancé séparément.") .setView(url).setNegativeButton("Annuler",null).setPositiveButton("Enregistrer et tester",(d,w)->{String value=url.getText().toString().trim();getPreferences(0).edit().putString("llama_url",value).apply();askLlama("Réponds simplement : connexion LeafVibe opérationnelle.");}).show();}
     private void askLlama(String prompt){if(assistant!=null)assistant.setText("Llama : connexion en cours…");String endpoint=getPreferences(0).getString("llama_url","http://127.0.0.1:8080/v1/chat/completions");worker.execute(()->{String result;HttpURLConnection c=null;try{JSONObject body=new JSONObject();body.put("model","local");JSONArray messages=new JSONArray();messages.put(new JSONObject().put("role","system").put("content","Tu es l'assistant local de LeafVibe. Réponds en français, avec prudence et bienveillance. Ne pose jamais de diagnostic médical. Sépare faits, hypothèses et suggestions."));messages.put(new JSONObject().put("role","user").put("content",prompt));body.put("messages",messages);body.put("temperature",0.4);c=(HttpURLConnection)new URL(endpoint).openConnection();c.setRequestMethod("POST");c.setConnectTimeout(5000);c.setReadTimeout(60000);c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");try(OutputStream out=c.getOutputStream()){out.write(body.toString().getBytes(StandardCharsets.UTF_8));}int code=c.getResponseCode();InputStream in=code<400?c.getInputStream():c.getErrorStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1)bytes.write(buf,0,n);JSONObject response=new JSONObject(new String(bytes.toByteArray(),StandardCharsets.UTF_8));result=code>=400?"Erreur serveur "+code+": "+response.optString("error",response.toString()):response.getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content","Réponse vide.");}catch(Exception e){result="Llama n'est pas joignable. Vérifie que le serveur llama.cpp est démarré, que l'adresse est correcte et que le téléphone peut y accéder. Détail : "+e.getMessage();}finally{if(c!=null)c.disconnect();}final String answer=result;runOnUiThread(()->{if(assistant!=null)assistant.setText(answer);else new AlertDialog.Builder(this).setTitle("Réponse Llama").setMessage(answer).setPositiveButton("OK",null).show();});});}
     @Override protected void onDestroy(){super.onDestroy();worker.shutdownNow();}
