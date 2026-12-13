@@ -1,5 +1,7 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
-    <queries>\n        <package android:name="com.termux" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
+    <queries>
+        <package android:name="com.termux" />
         <package android:name="com.leafvibe.soul" />
         <package android:name="com.leafvibe.pulse" />
         <package android:name="com.leafvibe.dream" />
