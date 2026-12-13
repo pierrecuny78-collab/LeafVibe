@@ -43,7 +43,20 @@ public class MainActivity extends Activity {
       "Qu'est-ce que j'aimerais imaginer, créer ou essayer ? Quelle idée mérite un premier pas ?",
       "Qu'est-ce que j'aimerais découvrir ? Quelles activités ou aptitudes ai-je envie d'explorer ?"
     };
-    @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(0xFF0F1B2B);getWindow().setNavigationBarColor(0xFF0F1B2B);try{migrateLegacyPreferences();showHome();}catch(Exception e){base("Coffre sécurisé indisponible","LeafVibe n'a pas pu ouvrir son stockage chiffré. Aucune donnée ne sera enregistrée en clair. Vérifie le verrouillage Android puis redémarre l'application.");}}
+    @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(0xFF0F1B2B);getWindow().setNavigationBarColor(0xFF0F1B2B);try{migrateLegacyPreferences();showHome();handleIncomingLeafMessage(getIntent());}catch(Exception e){base("Coffre sécurisé indisponible","LeafVibe n'a pas pu ouvrir son stockage chiffré. Aucune donnée ne sera enregistrée en clair. Vérifie le verrouillage Android puis redémarre l'application.");}}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);handleIncomingLeafMessage(intent);}
+    private void handleIncomingLeafMessage(Intent intent){
+      if(intent==null||!Intent.ACTION_SEND.equals(intent.getAction()))return;
+      CharSequence incoming=intent.getCharSequenceExtra(Intent.EXTRA_TEXT);if(incoming==null||incoming.toString().trim().isEmpty())return;
+      String body=incoming.toString().trim();if(body.length()>10000)body=body.substring(0,10000);
+      String subject=intent.getStringExtra(Intent.EXTRA_SUBJECT);String sender=subject==null?"Une application Leaf":subject.split(" • ",2)[0].trim();
+      String record="Message reçu de "+sender+"\n\n"+body;
+      SharedPreferences prefs=securePreferences();String history=prefs.getString("leaf_inbox_history","");history=history+"\n\n——————————\n"+record;if(history.length()>30000)history=history.substring(history.length()-30000);
+      prefs.edit().putString("leaf_inbox_history",history).putString("pending_leaf_reply",record).apply();
+      String preview=body.length()>900?body.substring(0,900)+"…":body;
+      new AlertDialog.Builder(this).setTitle("Réponse reçue dans LeafVibe").setMessage(sender+" t'a répondu :\n\n"+preview+"\n\nTu peux transmettre ce retour à Lama pour poursuivre l'échange.").setNegativeButton("Plus tard",null).setPositiveButton("Continuer avec Lama",(d,w)->showCouncil()).show();
+      intent.setAction(Intent.ACTION_VIEW);
+    }
     /** All LeafVibe settings and notebooks are encrypted at rest with an Android Keystore-backed AES-256 key. Fail closed: never fall back to plaintext preferences. */
     private SharedPreferences securePreferences(){
       if(securePrefs!=null)return securePrefs;
@@ -255,10 +268,12 @@ public class MainActivity extends Activity {
       String[] labels={"1. Sujet ou question principale","2. Contexte / situation","3. Détails importants","4. Ce que tu souhaites obtenir","5. Contraintes, idées ou précisions"};
       EditText[] fields=new EditText[5];
       String[] hints={"Quelle est ta question ?","Explique le contexte…","Ajoute les détails utiles…","Quel résultat souhaites-tu ?","Autres précisions (facultatif)…"};
+      String pendingReply=securePreferences().getString("pending_leaf_reply","");
       for(int i=0;i<5;i++){
         root.addView(text(labels[i],15,Color.WHITE,true));
         fields[i]=new EditText(this);fields[i].setTextColor(Color.WHITE);fields[i].setHintTextColor(0xFF8999A8);fields[i].setHint(hints[i]);fields[i].setMinLines(i==0?2:2);fields[i].setGravity(Gravity.TOP);fields[i].setPadding(dp(12),dp(10),dp(12),dp(10));fields[i].setBackground(bg(0xFF1F3445,12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(8);root.addView(fields[i],p);
       }
+      if(!pendingReply.isEmpty()){fields[0].setText("Poursuis cette conversation à partir du message reçu :\n\n"+pendingReply);securePreferences().edit().remove("pending_leaf_reply").apply();}
       Spinner mode=new Spinner(this);mode.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"Analyse et orientation","Explication détaillée","Exemples concrets","Plan d'action","Proposer un schéma"}));root.addView(text("Type de réponse souhaité",15,Color.WHITE,true));root.addView(mode);
       TextView transcript=text(securePreferences().getString("council_history",""),14,0xFFDCE7EF,false);transcript.setPadding(dp(12),dp(12),dp(12),dp(12));transcript.setBackground(bg(0xFF1B2A3A,12));root.addView(transcript);
       Button start=button("Envoyer les éléments à Lama");root.addView(start);
