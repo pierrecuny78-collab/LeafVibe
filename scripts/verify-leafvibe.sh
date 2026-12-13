@@ -41,3 +41,18 @@ grep -Fq 'Mélanger deux idées inattendues' LeafDream/src/main/java/com/leafvib
 grep -Fq 'Choisir le genre de ma prochaine mission' LeafExplore/src/main/java/com/leafvibe/explore/MainActivity.java
 
 echo "All LeafVibe integration checks passed; four distinct launcher icons found."
+
+# Unified LeafVibe launcher app: four internal pages and original visual identities.
+test -f LeafVibeApp/build.gradle
+test -f LeafVibeApp/src/main/AndroidManifest.xml
+test -f LeafVibeApp/src/main/java/com/leafvibe/app/MainActivity.java
+for icon in soul pulse dream explore; do
+  test -s "LeafVibeApp/src/main/res/drawable/icon_${icon}.xml"
+done
+grep -Fq 'LeafSoul' LeafVibeApp/src/main/java/com/leafvibe/app/MainActivity.java
+grep -Fq 'LeafPulse' LeafVibeApp/src/main/java/com/leafvibe/app/MainActivity.java
+grep -Fq 'LeafDream' LeafVibeApp/src/main/java/com/leafvibe/app/MainActivity.java
+grep -Fq 'LeafExplore' LeafVibeApp/src/main/java/com/leafvibe/app/MainActivity.java
+grep -Fq 'v1/chat/completions' LeafVibeApp/src/main/java/com/leafvibe/app/MainActivity.java
+grep -Fq 'Enregistrer ma note' LeafVibeApp/src/main/java/com/leafvibe/app/MainActivity.java
+echo "Unified LeafVibe app and four internal icon resources verified."
