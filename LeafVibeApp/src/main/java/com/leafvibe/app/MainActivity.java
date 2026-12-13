@@ -120,7 +120,7 @@ public class MainActivity extends Activity {
         Toast.makeText(this,"Note enregistrée dans "+NAMES[index],Toast.LENGTH_SHORT).show();
       }catch(Exception e){Toast.makeText(this,"Impossible d'enregistrer cette note.",Toast.LENGTH_SHORT).show();}
     }
-    private void transmitToInstalledLeaf(String content){
+    private void transmitToInstalledLeaf(String content,String type,String question,String answer,String detail,String examples){
       String[][] targets={{"LeafSoul","com.leafvibe.soul"},{"LeafPulse","com.leafvibe.pulse"},{"LeafDream","com.leafvibe.dream"},{"LeafExplore","com.leafvibe.explore"}};
       java.util.ArrayList<String> labels=new java.util.ArrayList<>();java.util.ArrayList<String> packages=new java.util.ArrayList<>();
       for(String[] target:targets){try{getPackageManager().getApplicationInfo(target[1],0);labels.add(target[0]);packages.add(target[1]);}catch(Exception ignored){}}
@@ -132,8 +132,12 @@ public class MainActivity extends Activity {
             .setMessage("Destination : "+name+"\\nLe contenu sera transmis à cette application sur cet appareil. Vérifie qu'il ne contient pas d'information que tu ne souhaites pas partager.")
             .setNegativeButton("Annuler",null).setPositiveButton("Transférer",(dialog,w)->{
               Intent send=new Intent(Intent.ACTION_SEND);send.setType("text/plain");send.setPackage(pkg);
-              send.putExtra(Intent.EXTRA_SUBJECT,"LeafVibe • contenu à classer");
+              send.putExtra(Intent.EXTRA_SUBJECT,"LeafVibe • "+type);
               send.putExtra(Intent.EXTRA_TEXT,content);
+              send.putExtra("leaf_question",question==null?"":question);
+              send.putExtra("leaf_answer",answer==null?"":answer);
+              send.putExtra("leaf_detail",detail==null?"":detail);
+              send.putExtra("leaf_examples",examples==null?"":examples);
               try{startActivity(send);}catch(Exception e){Toast.makeText(this,"Transfert impossible : vérifie que "+name+" est installée et à jour.",Toast.LENGTH_LONG).show();}
             }).show();
         }).show();
@@ -156,16 +160,17 @@ public class MainActivity extends Activity {
       root.addView(text("3. Enregistrer le type de note",16,Color.WHITE,true));
       noteTypePicker=new Spinner(this);noteTypePicker.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,NOTE_TYPES));root.addView(noteTypePicker);
       EditText extra=new EditText(this);extra.setTextColor(Color.WHITE);extra.setHintTextColor(0xFF8999A8);extra.setHint("Détails, reformulation ou exemples complémentaires…");extra.setMinLines(3);extra.setGravity(Gravity.TOP);extra.setBackground(bg(0xFF1F3445,12));root.addView(extra);
-      Button save=button("Enregistrer dans le carnet de "+NAMES[index]);root.addView(save);save.setOnClickListener(v->{
+      Button save=button("Enregistrer dans une APK Leaf");root.addView(save);save.setOnClickListener(v->{
         String q=note.getText().toString().trim(),answer=lastAnswer,type=String.valueOf(noteTypePicker.getSelectedItem()),more=extra.getText().toString().trim();
-        if(q.isEmpty()&&answer.isEmpty()&&more.isEmpty()){Toast.makeText(this,"Rien à enregistrer.",Toast.LENGTH_SHORT).show();return;}
-        saveTypedNote(index,type,q,answer,more);
+        if(q.isEmpty()&&answer.isEmpty()&&more.isEmpty()&&lastExamples.isEmpty()){Toast.makeText(this,"Rien à enregistrer.",Toast.LENGTH_SHORT).show();return;}
+        String payload="Question :\\n"+q+"\\n\\nRéponse :\\n"+answer+"\\n\\nDétails :\\n"+more+"\\n\\nExemples :\\n"+lastExamples;
+        transmitToInstalledLeaf(payload,type,q,answer,more,lastExamples);
       });
       Button edit=button("Modifier le contenu avant enregistrement / partage");root.addView(edit);edit.setOnClickListener(v->{EditText editor=new EditText(this);editor.setMinLines(5);editor.setGravity(Gravity.TOP);editor.setText(lastAnswer.isEmpty()?note.getText().toString():lastAnswer);new AlertDialog.Builder(this).setTitle("Modifier le contenu").setView(editor).setNegativeButton("Annuler",null).setPositiveButton("Garder",(d,w)->{lastAnswer=editor.getText().toString();assistant.setText(lastAnswer);}).show();});
       Button detail=button("Relancer avec une demande plus détaillée");root.addView(detail);detail.setOnClickListener(v->{String q=note.getText().toString().trim();if(q.isEmpty())return;lastQuestion=q;assistant.setText("Llama approfondit la réponse…");worker.execute(()->{try{String answer=callLlama(promptFor(index,"Comprendre en profondeur")+" Développe davantage la réponse précédente si elle existe : "+lastAnswer,q+"\\n\\nJe souhaite une explication plus détaillée, avec étapes, limites et points à vérifier.");lastAnswer=answer;runOnUiThread(()->assistant.setText(answer));}catch(Exception e){runOnUiThread(()->assistant.setText("Nouvelle demande impossible : "+e.getMessage()));}});});
       Button examples=button("Demander des exemples de la vie quotidienne");root.addView(examples);examples.setOnClickListener(v->{String q=note.getText().toString().trim();if(q.isEmpty())return;worker.execute(()->{try{String answer=callLlama(promptFor(index,"Obtenir des exemples du quotidien"),q+"\\n\\nDonne des exemples applicables et explique le passage progressif de l'état actuel à l'état souhaité.");lastExamples=answer;lastAnswer=answer;runOnUiThread(()->assistant.setText(answer));}catch(Exception e){runOnUiThread(()->assistant.setText("Demande impossible : "+e.getMessage()));}});});
       Button share=button("Partager le contenu");root.addView(share);share.setOnClickListener(v->{String content="Question :\\n"+note.getText()+"\\n\\nRéponse :\\n"+lastAnswer+"\\n\\nDétails :\\n"+extra.getText();if(content.trim().length()<20){Toast.makeText(this,"Ajoute une question ou une réponse avant de partager.",Toast.LENGTH_SHORT).show();return;}Intent send=new Intent(Intent.ACTION_SEND);send.setType("text/plain");send.putExtra(Intent.EXTRA_TEXT,content);startActivity(Intent.createChooser(send,"Partager avec…"));});
-      Button transfer=button("Transférer vers une application Leaf installée");root.addView(transfer);transfer.setOnClickListener(v->transmitToInstalledLeaf("Question :\\n"+note.getText()+"\\n\\nRéponse :\\n"+lastAnswer+"\\n\\nDétails :\\n"+extra.getText()));
+      Button transfer=button("Transférer vers une application Leaf installée");root.addView(transfer);transfer.setOnClickListener(v->transmitToInstalledLeaf("Question :\\n"+note.getText()+"\\n\\nRéponse :\\n"+lastAnswer+"\\n\\nDétails :\\n"+extra.getText()+"\\n\\nExemples :\\n"+lastExamples,String.valueOf(noteTypePicker.getSelectedItem()),note.getText().toString(),lastAnswer,extra.getText().toString(),lastExamples));
       Button notebook=button("Carnet de notes — retrouver, modifier et supprimer");root.addView(notebook);notebook.setOnClickListener(v->showNotebook(index));
       Button back=button("← Retour à LeafVibe");root.addView(back);back.setOnClickListener(v->showHome());
     }
